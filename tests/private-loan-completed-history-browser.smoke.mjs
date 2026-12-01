@@ -47,6 +47,30 @@ try{
   await page.locator('#loan-completed-history > summary').click();
   assert.equal(await state(),before,'expansion and cancelled editor do not change any ledger, summaries or history');
   assert.equal(await page.evaluate(()=>localStorage.getItem(profileKey())),saved);
+  const closeButton=page.locator('[data-loan-close="interest"]');
+  assert.equal(await closeButton.isVisible(),true);
+  assert.equal(await page.locator('[data-loan-close="active"],[data-loan-close="future"],[data-loan-close="scheduled"]').count(),0);
+  const loanBefore=await page.evaluate(()=>JSON.stringify({
+    txns:S.txns,loans:S.privateLoans,board:pnlBoardTotals(['loan']),cash:acctCash('cash')
+  }));
+  page.once('dialog',d=>d.dismiss());await closeButton.click();
+  assert.equal(await state(),before,'cancel does not change accounting');
+  page.once('dialog',d=>d.accept());await closeButton.click();
+  assert.equal(await page.locator('#loan-active-list').getByText('Interest outstanding',{exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>privateLoanStats().accrued),JSON.parse(before).stats.accrued-10);
+  assert.equal(await page.evaluate(()=>JSON.stringify({
+    txns:S.txns,loans:S.privateLoans.map(({interestWaiver,...l})=>l),board:pnlBoardTotals(['loan']),cash:acctCash('cash')
+  })),loanBefore,'closing only removes the waived amount from assets, keeps contracts, ledger and P&L board');
+  await page.reload();await page.evaluate(()=>{today=()=> '2026-10-13';goTabIndex(2);jumpPnlSection('sec:loan');});
+  assert.equal(await page.locator('#loan-completed-history').getAttribute('open'),null);
+  assert.equal(await page.locator('#loan-active-list').getByText('Interest outstanding',{exact:true}).count(),0);
+  await page.locator('#loan-completed-history > summary').click();
+  assert.match(await page.locator('#loan-completed-list').innerText(),/已豁免未收利息/);
+  await page.locator('[data-loan-reopen="interest"]').scrollIntoViewIfNeeded();
+  await page.screenshot({path:fileURLToPath(new URL('waived-'+width+'.png',reports))});
+  page.once('dialog',d=>d.accept());await page.locator('[data-loan-reopen="interest"]').click();
+  assert.ok(await page.locator('#loan-active-list').getByText('Interest outstanding',{exact:true}).isVisible());
+  assert.equal(await state(),before,'restore reverses waiver without changing ledger');
   await page.evaluate(()=>{const l=S.privateLoans.find(x=>x.id==='complete');window._pays=l.payments;l.payments=[];renderPrivateLoans();});
   assert.ok(await page.locator('#loan-active-list').getByText('Completed loan',{exact:true}).isVisible(),'reversed repayment reactivates record');
   await page.evaluate(()=>{S.privateLoans.find(x=>x.id==='complete').payments=window._pays;renderPrivateLoans();});
@@ -61,7 +85,7 @@ try{
   assert.equal(await state(),before,'stored six records survive reload intact');
   await page.evaluate(()=>{S.lang='en';renderPrivateLoans();});assert.match(await page.locator('#loan-completed-history > summary').innerText(),/Completed records/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  results.push({width,height,theme,activeAndCompleted:true,unpaidInterestVisible:true,scheduledVisible:true,compactCompletedOnly:true,readOnlyToggle:true,coldReload:true});await context.close();
+  results.push({width,height,theme,activeAndCompleted:true,unpaidInterestVisible:true,scheduledVisible:true,compactCompletedOnly:true,readOnlyToggle:true,coldReload:true,waiverAndRestore:true});await context.close();
  }
  assert.deepEqual(errors,[]);console.log(JSON.stringify({results,errors},null,2));
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -25,6 +25,7 @@ const code=[
   declaration('loanInterestMode'),
   declaration('loanAccruedTotal'),
   declaration('loanAccruedOutstanding'),
+  declaration('loanInterestWaived'),
   `
     function today(){return '2026-10-05';}
 
