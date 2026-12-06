@@ -1,5 +1,21 @@
 [
   {
+    "key": "mox",
+    "label": "Mox Credit Card",
+    "page": "https://mox.com/",
+    "source": "https://images.ctfassets.net/sytia6db7tt6/6GD3yjglJsJMmvT4yOWCuY/a5f15c51e266b57739f83dbf39b1713a/moxcredit-better-than-a-creditcard.png",
+    "file": "mox.png",
+    "bytes": 79268
+  },
+  {
+    "key": "sim-world",
+    "label": "sim World Mastercard",
+    "page": "https://www.hongkongcard.com/cards/category/cash",
+    "source": "https://cdn.hongkongcard.com/img/cards/c-1133-sim-world-mastercard-1709614585.jpeg",
+    "file": "sim-world.jpg",
+    "bytes": 12309
+  },
+  {
     "key": "ibkr",
     "label": "IBKR Mobile",
     "page": "https://apps.apple.com/hk/app/ibkr-mobile/id454558592?uo=4",

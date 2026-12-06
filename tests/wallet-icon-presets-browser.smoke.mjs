@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const {chromium}=await import(process.env.MYFIN_PLAYWRIGHT_PATH||'playwright');
 const root=new URL('../',import.meta.url);
 const sources=JSON.parse(fs.readFileSync(new URL('../assets/wallet-icons/sources.json',import.meta.url)));
-assert.equal(sources.length,33,'the public catalog has all 33 prepared icons');
+assert.equal(sources.length,35,'the public catalog has all 35 prepared icons');
 const allowed=new Set(['index.html','cloud-auth.js','cloud-ui.js','browser-chrome.js',...sources.map(p=>'assets/wallet-icons/'+p.file)]);
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
@@ -125,7 +125,7 @@ try{
 
     // All public thumbnails decode; a chosen brand also works through the crop UI.
     await page.evaluate(()=>openImageIcon('account','a0'));await page.locator('#wallet-icon-presets-label').click();
-    assert.equal(await page.locator('#wallet-icon-grid .wallet-icon-choice').count(),33);
+    assert.equal(await page.locator('#wallet-icon-grid .wallet-icon-choice').count(),35);
     await page.waitForFunction(()=>[...document.querySelectorAll('#wallet-icon-grid img')].every(i=>i.complete&&i.naturalWidth>0));
     await page.locator('#wallet-icon-grid').screenshot({path:fileURLToPath(new URL('gallery-'+width+'.png',reportDir))});
     await page.locator('#wallet-icon-grid button').filter({hasText:'IBKR'}).click();
