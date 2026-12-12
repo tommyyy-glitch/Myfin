@@ -18,7 +18,19 @@ async function seed(page,theme){await page.evaluate(theme=>{
   {id:'demo-expense',type:'expense',date:'2026-09-26',amount:1240.5,amtHKD:1240.5,cur:'HKD',acctId:'cash',catId:'food',catLabel:'飲食',note:'示範生活開支'}];
   applyTheme();applyI18n();goTabIndex(0);renderHome();saveS({skipCloud:true});
 },theme);}
-async function inspect(page){return page.evaluate(()=>({money:Object.fromEntries(['h-nw','h-asset','h-debt','p-spend','p-income','p-cf-lbl','home-quick-value','home-rp-value','h-budget-card'].map(id=>[id,document.getElementById(id).textContent])),snapshot:JSON.stringify(profileSnapshot()),stored:localStorage.getItem(profileKey())}));}
+async function inspect(page){
+  return page.evaluate(()=>{
+    const ids=['h-nw','h-asset','h-debt','p-spend','p-income','p-cf-lbl','home-quick-value','home-rp-value'];
+    const money=Object.fromEntries(ids.map(id=>[id,document.getElementById(id).textContent]));
+    const budget=budgetInfo(),card=document.getElementById('h-budget-card');
+    // The second cell changed from duplicate cash to budget total. Compare all shared
+    // displayed values and the underlying budget data, then check each cell separately.
+    const [used,second]=card.querySelectorAll('.budget-mini strong');
+    money.budget=[card.querySelector('.budget-top').textContent,used.textContent,card.querySelector('.budget-fill').style.width];
+    return {shared:{money,budget:JSON.stringify(budget),snapshot:JSON.stringify(profileSnapshot()),stored:localStorage.getItem(profileKey())},
+      second:second.textContent,target:fmt(budget.targetHKD),cash:fmt(budget.quickAsset)};
+  });
+}
 try{
 for(const [width,height] of [[360,800],[393,852],[852,393],[1280,900]])for(const theme of ['light','dark']){
   const pages=[];
@@ -32,7 +44,11 @@ for(const [width,height] of [[360,800],[393,852],[852,393],[1280,900]])for(const
     await seed(page,theme);
     if(process.env.MYFIN_VISUAL_FONTS==='1')await page.evaluate(()=>document.fonts.ready);
   }
-  const [old,page]=pages,previous=await inspect(old),current=await inspect(page);
+  const [old,page]=pages,baselineView=await inspect(old),view=await inspect(page);
+  const previous=baselineView.shared,current=view.shared;
+  assert.equal(baselineView.second,baselineView.cash);
+  assert.equal(view.second,view.target);
+  assert.equal(current.money['home-quick-value'],view.cash);
   if(legacy){
     // Only the four later bank-notification defaults may differ from September.
     assert.deepEqual(current.money,previous.money);
@@ -52,7 +68,7 @@ for(const [width,height] of [[360,800],[393,852],[852,393],[1280,900]])for(const
   if(width===393){await page.screenshot({path:fileURLToPath(new URL(theme+'-after.png',out))});await old.screenshot({path:fileURLToPath(new URL(theme+'-before.png',out))});}
   await page.locator('#home-add-record').click();await page.locator('#m-txn.open').waitFor();
   await page.evaluate(()=>closeM('m-txn'));
-  assert.equal((await inspect(page)).stored,current.stored,'opening/cancelling entry must not change stored ledger');
+  assert.equal((await inspect(page)).shared.stored,current.stored,'opening/cancelling entry must not change stored ledger');
   await page.evaluate(()=>{goTabIndex(1);setWalletPane('txn');});assert.ok(await page.locator('#global-fab').isVisible(),'wallet add still available');
   await page.evaluate(()=>goTabIndex(0));
   await page.locator('#privacy-btn').click();assert.ok((await page.locator('#h-nw').innerText()).includes('•'));await page.locator('#privacy-btn').click();

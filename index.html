@@ -433,9 +433,9 @@ body.dark #s-settings .glass-card{background:rgba(36,36,40,0.9);border-color:rgb
 .rp-detail-action:active{transform:scale(.96)}
 .rp-payment-list{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--bdr)}
 .rp-payment-row{display:flex;align-items:center;gap:6px;color:var(--ink3);font-size:11px}
-.rp-payment-row span{flex:1;min-width:0;overflow-wrap:anywhere}
-.rp-payment-row button{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:8px;background:transparent;color:var(--ink3);cursor:pointer}
-.rp-payment-row button.rp-payment-delete{color:var(--r3)}
+.rp-payment-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rp-payment-row button{flex:0 0 44px;height:44px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:8px;background:transparent;color:var(--ink3);cursor:pointer}
+.rp-payment-row button.rp-payment-delete{color:var(--r3);background:var(--r2)}
 .settle-record-list{display:flex;flex-direction:column;gap:7px;margin:6px 0 12px}
 .settle-record-choice{width:100%;display:flex;align-items:center;gap:9px;padding:10px 11px;border:1.5px solid var(--bdr2);border-radius:11px;background:var(--bg2);color:var(--ink);text-align:left;cursor:pointer}
 .settle-record-choice.sel{border-color:var(--g);background:var(--g2)}
@@ -703,7 +703,7 @@ img,canvas,svg{max-width:100%;}
 #s-home .budget-card{background:var(--g2);border-color:var(--bdr2);padding:16px;}
 #s-home .budget-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,.65fr);gap:12px;}
 #s-home .budget-top>*{min-width:0;overflow-wrap:anywhere;}
-#s-home .budget-val{font-size:clamp(22px,6.3vw,28px);font-variant-numeric:tabular-nums;}
+#s-home .budget-val{font-size:clamp(19px,6vw,28px);font-variant-numeric:tabular-nums;}
 #s-home .budget-mini{background:transparent;border:0;border-top:1px solid var(--bdr2);border-radius:0;padding:10px 0 0;min-width:0;overflow-wrap:anywhere;}
 #s-home #home-priority{padding:0 0 16px!important;border-bottom:1px solid var(--bdr);margin:0 0 20px;}
 #s-home #home-priority .metric-row{display:block;margin-bottom:6px;}
@@ -727,7 +727,10 @@ img,canvas,svg{max-width:100%;}
 #pnl-roi-equation{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 #pnl-roi-cash{margin-top:5px}
 #s-home #home-rp-value{font-size:13px!important;text-align:right;line-height:1.6!important;}
-#s-home #home-quick-hint{font-size:11px;line-height:1.6!important;}
+#s-home .budget-mini:last-child{text-align:right}
+#s-home .budget-card .mlabel{color:var(--ink2)}
+#s-home .budget-mini strong{font-variant-numeric:tabular-nums}
+#s-home #home-quick-hint{font-size:12px;line-height:1.6!important;}
 #s-home .slbl{margin:20px 0 8px;font-size:14px;letter-spacing:0;color:var(--ink);text-transform:none;}
 #s-home #home-recent-hint{font-size:11px;margin-bottom:12px;}
 #s-home .crow{padding:14px;}
@@ -747,7 +750,8 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   #s-home #ai-hero-btn{right:16px!important;}
   #s-home #home-summary{padding-left:16px;padding-right:16px;}
   #s-home #period-bar{margin-left:16px;margin-right:16px;}
-  #s-home .hchip-val{font-size:16px;}
+  #s-home .hchip-val{font-size:clamp(14px,calc(5vw - 2px),16px);}
+  #s-home .hero-chip+.hero-chip{padding-left:10px;}
   #s-home .metric-card{padding:12px;}
 }
 @media(min-width:760px){
@@ -947,7 +951,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 
 <!-- WALLET (記帳 / 資金戶口 / A/R) -->
 <div id="s-wallet" class="screen">
-  <div class="nav-bar"><span class="nav-title" data-i="wallet"></span><div class="nav-actions"><button class="ai-top-btn" onclick="openAI()"><i class="ti ti-message-circle"></i><span data-i="aiask"></span></button><button class="nav-btn" id="wallet-action-btn" onclick="walletAction()"></button></div></div>
+  <div class="nav-bar"><span class="nav-title" data-i="wallet"></span><div class="nav-actions"><button class="ai-top-btn" onclick="openAI()"><i class="ti ti-message-circle"></i><span data-i="aiask"></span></button><button class="nav-btn" id="wallet-action-btn" onclick="walletAction()"></button><button class="fab" id="global-fab" onclick="fabAction()" aria-label="Add — drag to move" title="Add / drag to move"><span aria-hidden="true">＋</span></button></div></div>
   <div class="wsub-bar">
     <button class="wsub-btn active" id="wsub-txn" onclick="setWalletPane('txn')" data-i="txns"></button>
     <button class="wsub-btn" id="wsub-acct" onclick="setWalletPane('acct')" data-i="fundaccts"></button>
@@ -1020,7 +1024,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   <div class="nav-bar">
     <span class="nav-title" data-i="gamblepnl"></span>
     <div class="nav-actions" style="gap:6px">
-      <button class="ai-top-btn" id="pnl-holding-icon-match-btn" data-holding-icon-match type="button" onclick="openWalletIconMatch('holding')">配圖</button>
+      <button class="ai-top-btn" id="pnl-holding-icon-match-btn" data-holding-icon-match data-i="matchicons" type="button" onclick="openWalletIconMatch('holding')">配圖</button>
       <button class="ai-top-btn" onclick="openAI()"><i class="ti ti-message-circle"></i><span data-i="aiask"></span></button>
     </div>
   </div>
@@ -1034,12 +1038,19 @@ body:has(#s-home.active) #global-fab{display:none!important;}
       <span class="price-status" style="font-size:12px;color:var(--ink3)"></span>
     </div>
     <div class="glass-card" style="padding:16px;margin-bottom:12px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="mlabel" data-i="portpnllabel"></div><div style="display:flex;gap:6px"><button class="pnl-filter-btn" id="pnl-currency-btn" onclick="quickCyclePnlCurrency()" aria-label="Switch display currency" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;flex-shrink:0"><i class="ti ti-currency-dollar" style="font-size:13px;vertical-align:-2px"></i> <span id="pnl-currency-label">HKD</span></button><button class="pnl-filter-btn" id="pnl-filter-btn" onclick="togglePnlFilterDrawer()" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer;flex-shrink:0"><i class="ti ti-adjustments-horizontal" style="font-size:13px;vertical-align:-2px"></i> <span id="pnl-filter-label">篩選</span></button><button onclick="openCalc()" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer;flex-shrink:0"><i class="ti ti-calculator" style="font-size:13px;vertical-align:-2px"></i> <span data-i="calc"></span></button></div></div>
+      <div class="pnl-board-header">
+        <div class="mlabel" data-i="portpnllabel"></div>
+        <div class="pnl-board-tools">
+          <button type="button" id="pnl-currency-btn" onclick="quickCyclePnlCurrency()" aria-label="Switch display currency"><i class="ti ti-currency-dollar" aria-hidden="true"></i><span id="pnl-currency-label">HKD</span></button>
+          <button type="button" class="pnl-filter-btn" id="pnl-filter-btn" onclick="togglePnlFilterDrawer()" aria-controls="pnl-filter-drawer" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span id="pnl-filter-label">資產篩選</span></button>
+          <button type="button" onclick="openCalc()"><i class="ti ti-calculator" aria-hidden="true"></i><span data-i="calc"></span></button>
+        </div>
+      </div>
       <div class="pnl-filter-drawer" id="pnl-filter-drawer"><div class="filter-chips" id="pnl-pie-filters" style="gap:6px"></div><div class="msub" id="pnl-filter-hint" style="margin-top:8px"></div></div>
       <div id="pnl-board-scope"><span id="pnl-scope-text" aria-live="polite"></span><button type="button" hidden class="board-link" id="pnl-scope-reset" onclick="togglePnlPieFilter('all')"></button></div>
       <div class="mval" id="g-pnl" style="font-size:28px;margin:4px 0">HK$0</div>
       <details id="pnl-roi-details"><summary><span id="g-roi"></span></summary><div class="roi-explanation"><div id="pnl-roi-equation"></div><div id="pnl-roi-cash"></div></div></details>
-      <div style="display:flex;flex-wrap:wrap;gap:16px 22px;margin-top:12px">
+      <div class="pnl-balances">
         <div><div class="mlabel" data-i="totalworth"></div><div style="font-size:16px;font-weight:800" id="g-worth">HK$0</div></div>
         <div><div class="mlabel" data-i="positioncash"></div><div style="font-size:15px;font-weight:700" id="g-cash">HK$0</div></div>
         <div><div class="mlabel" data-i="deployed"></div><div style="font-size:15px;font-weight:700" id="g-deployed">HK$0</div></div>
@@ -1062,8 +1073,15 @@ body:has(#s-home.active) #global-fab{display:none!important;}
       </div>
     </div>
     <div class="glass-card" id="pnl-calendar-card" style="padding:16px;margin-bottom:12px">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px"><div><div class="mlabel" id="pnl-cal-label">每日損益</div><div class="msub" id="pnl-cal-hint" style="margin-top:3px">按已記錄嘅已實現、未實現損益及估值變動顯示</div></div><div class="seg-ctrl" style="width:104px;margin:0"><button class="seg-btn active" id="pnl-cal-mode-month" onclick="setPnlCalendarMode('month')">月</button><button class="seg-btn" id="pnl-cal-mode-year" onclick="setPnlCalendarMode('year')">年</button></div></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px"><button class="pnl-filter-btn" id="pnl-cal-filter-btn" onclick="togglePnlCalendarFilterDrawer()" aria-expanded="false" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer;flex-shrink:0"><i class="ti ti-adjustments-horizontal" style="font-size:13px;vertical-align:-2px"></i> <span id="pnl-cal-filter-label">日曆篩選</span></button><div style="display:flex;align-items:center;gap:7px"><button onclick="shiftPnlCalendar(-1)" aria-label="Previous period" style="width:30px;height:30px;border:1px solid var(--bdr2);border-radius:9px;background:var(--surf2);color:var(--ink2)"><i class="ti ti-chevron-left"></i></button><strong id="pnl-cal-title" style="font-size:13px;min-width:86px;text-align:center"></strong><button onclick="shiftPnlCalendar(1)" aria-label="Next period" style="width:30px;height:30px;border:1px solid var(--bdr2);border-radius:9px;background:var(--surf2);color:var(--ink2)"><i class="ti ti-chevron-right"></i></button></div></div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px"><div><div class="mlabel" id="pnl-cal-label">每日損益</div><div class="msub" id="pnl-cal-hint" style="margin-top:3px">按已記錄嘅已實現、未實現損益及估值變動顯示</div></div><div class="seg-ctrl" style="width:104px;margin:0"><button class="seg-btn active" id="pnl-cal-mode-month" data-i="calmonth" onclick="setPnlCalendarMode('month')">月</button><button class="seg-btn" id="pnl-cal-mode-year" data-i="calyear" onclick="setPnlCalendarMode('year')">年</button></div></div>
+      <div class="pnl-calendar-tools">
+        <button type="button" class="pnl-filter-btn" id="pnl-cal-filter-btn" onclick="togglePnlCalendarFilterDrawer()" aria-controls="pnl-cal-filter-drawer" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span id="pnl-cal-filter-label">日曆篩選</span></button>
+        <div class="pnl-calendar-nav">
+          <button type="button" onclick="shiftPnlCalendar(-1)" aria-label="Previous period"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+          <strong id="pnl-cal-title"></strong>
+          <button type="button" onclick="shiftPnlCalendar(1)" aria-label="Next period"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
       <div class="pnl-filter-drawer" id="pnl-cal-filter-drawer" style="margin:0 0 10px"><div class="filter-chips" id="pnl-calendar-filters" style="gap:6px"></div><div class="msub" id="pnl-cal-filter-hint" style="margin-top:8px"></div></div>
       <div id="pnl-cal-summary" class="pnl-period-summary"></div>
       <div class="pnl-calendar-grid" id="pnl-cal-grid"></div>
@@ -1217,11 +1235,14 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 
 <!-- SETTINGS -->
 <div id="s-settings" class="screen">
-  <div class="nav-bar"><span class="nav-title" data-i="settings"></span><button class="ai-top-btn" onclick="openAI()"><i class="ti ti-message-circle"></i><span data-i="aiask"></span></button></div>
+  <div class="nav-bar"><span class="nav-title"><span data-i="settings"></span><span id="app-version">v70</span></span><button class="ai-top-btn" onclick="openAI()"><i class="ti ti-message-circle"></i><span data-i="aiask"></span></button></div>
   <div class="scroll-body" style="padding:16px 20px 28px">
-    <button type="button" id="wallet-icon-match-btn" onclick="openWalletIconMatch()" style="grid-column:1/-1;min-height:52px;border:1px solid var(--bdr2);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--g2);color:var(--g3);font:inherit"></button>
-    <button type="button" id="category-icon-match-btn" onclick="openWalletIconMatch('category')" style="grid-column:1/-1;min-height:52px;border:1px solid var(--bdr2);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--g2);color:var(--g3);font:inherit">按分類名稱配圖</button>
-    <button type="button" id="holding-icon-match-btn" data-holding-icon-match onclick="openWalletIconMatch('holding')" style="grid-column:1/-1;min-height:52px;border:1px solid var(--bdr2);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--g2);color:var(--g3);font:inherit">按持倉名稱配圖</button>
+    <div class="set-group" id="icon-settings-title" data-i="iconsettings"></div>
+    <div class="icon-settings" role="group" aria-labelledby="icon-settings-title">
+      <button type="button" id="wallet-icon-match-btn" onclick="openWalletIconMatch()"><i class="ti ti-wallet" aria-hidden="true"></i><span data-i="iconaccounts"></span></button>
+      <button type="button" id="category-icon-match-btn" onclick="openWalletIconMatch('category')"><i class="ti ti-category" aria-hidden="true"></i><span data-i="iconcategories"></span></button>
+      <button type="button" id="holding-icon-match-btn" data-holding-icon-match onclick="openWalletIconMatch('holding')"><i class="ti ti-chart-line" aria-hidden="true"></i><span data-i="iconholdings"></span></button>
+    </div>
     <div class="set-group" data-i="sg1"></div>
     <div class="slbl" data-i="language"></div>
     <div class="glass-card" style="padding:15px;margin-bottom:12px">
@@ -1530,6 +1551,10 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 /* Phone UI follow-through: layout only; keep every ledger script unchanged. */
 #s-wallet .nav-bar,#s-gamble .nav-bar,#s-settings .nav-bar{background:var(--bg);backdrop-filter:none;}
 #s-wallet .nav-btn,.screen .ai-top-btn{min-height:44px;border-radius:12px;box-shadow:none;}
+
+/* Dock Add until the user deliberately drags it. A normal tap must not pin it over a record. */
+#s-wallet .nav-bar{-webkit-backdrop-filter:none}
+#s-wallet #global-fab:not(.pinned){position:relative;inset:auto;width:44px;height:44px;border-radius:12px;box-shadow:none;opacity:1;pointer-events:auto;transform:none;background:var(--g);font-size:24px}
 #s-wallet .wsub-bar{gap:4px;margin:12px 20px 0;padding:4px;border:1px solid var(--bdr);border-radius:13px;background:var(--bg2);}
 #s-wallet .wsub-btn{min-height:44px;border-radius:9px;font-size:13px;}
 #s-wallet .wsub-btn.active{background:var(--g);color:white;box-shadow:none;animation:none;}
@@ -1538,6 +1563,32 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 #s-wallet .fchip{min-height:40px;border-width:1px;border-radius:10px;padding:7px 12px;}
 #s-wallet .glass-card,#s-gamble .glass-card,#s-settings .glass-card{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;box-shadow:none;backdrop-filter:none;}
 #s-wallet .crow{padding:15px 14px;gap:10px;}
+/* Wallet records show a readable summary before offering any destructive actions. */
+#txn-list .txn-record{display:block;padding:0;transform:none;box-shadow:none}
+#txn-list .txn-line{display:grid;grid-template-columns:36px minmax(0,1fr) fit-content(46%) 10px;align-items:center;gap:4px 9px;min-height:64px;padding:13px 14px;list-style:none}
+#txn-list summary.txn-line{cursor:pointer}
+#txn-list .txn-line::-webkit-details-marker{display:none}
+#txn-list summary.txn-line::after{content:"";grid-area:1/4/3/5;width:6px;height:6px;border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-bottom:3px}
+#txn-list details[open] summary.txn-line::after{transform:rotate(225deg);margin:3px 0 0}
+#txn-list details[open]{background:var(--surf2)}
+#txn-list summary:focus-visible,#txn-list .txn-action:focus-visible{outline:2px solid var(--g);outline-offset:-3px}
+#txn-list .txn-line .ibox{grid-area:1/1/3/2;width:36px;height:36px;border-radius:11px}
+#txn-list .txn-line .rinfo{display:contents}
+#txn-list .txn-line .rtitle{grid-area:1/2/2/3;white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-weight:600}
+#txn-list details:not([open]) .rtitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#txn-list .txn-line .rsub{grid-area:2/2/3/4;margin:0;line-height:1.4;overflow-wrap:anywhere}
+#txn-list .txn-line .ramount{grid-area:1/3/2/4;align-self:start;max-width:none;line-height:1.35;overflow-wrap:anywhere}
+#txn-list .is-excluded .txn-line{opacity:.7}
+#txn-list .txn-actions{display:flex;gap:8px;padding:0 12px 12px}
+#txn-list .txn-action{display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:6px 3px;border:1px solid var(--bdr2);border-radius:10px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+#txn-list .txn-action.danger{color:var(--r3)}
+#txn-list .day-sum{white-space:normal;overflow-wrap:anywhere}
+#txn-list .day-head-left{flex-shrink:0;max-width:46%}
+@media(max-width:380px){
+ #txn-list .txn-line{padding:12px 10px;column-gap:7px}
+ #txn-list .txn-action i{display:none}
+ #txn-list .txn-action{font-size:12px}
+}
 #s-wallet .ramount,#s-gamble .mval{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 #s-wallet .seg-btn,#s-wallet .add-ar-dashed{min-height:44px;}
 #s-wallet .slbl,#s-gamble .slbl{font-size:13px;letter-spacing:0;text-transform:none;line-height:1.5;color:var(--ink2);}
@@ -1548,6 +1599,52 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 #s-gamble .metric-card{min-width:0;box-shadow:none;border-radius:14px;}
 #s-gamble .metric-row{gap:10px;}
 #s-gamble .refresh-prices-btn,#s-wallet .refresh-prices-btn{min-height:44px;border-radius:12px;box-shadow:none;}
+/* The title and controls get separate rows on phones, including longer English labels. */
+.pnl-board-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pnl-board-header .mlabel{margin:0;color:var(--ink2);font-size:12px;letter-spacing:0;text-transform:none}
+.pnl-board-tools{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.38fr) minmax(0,1fr);gap:6px;flex:1 1 310px;max-width:390px}
+.pnl-board-tools button,.pnl-calendar-tools button{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:0;
+  padding:7px 6px;border:1px solid var(--bdr2);border-radius:12px;
+  color:var(--ink);background:var(--surf2);font-size:13px;font-weight:650;line-height:1.25;cursor:pointer;
+}
+.pnl-board-tools i,.pnl-calendar-tools i{font-size:16px}
+.pnl-board-tools span{min-width:0;overflow-wrap:anywhere}
+#s-gamble .pnl-filter-drawer .fchip{min-height:44px;min-width:44px;padding:6px 10px;border-radius:12px}
+#s-gamble .pnl-filter-drawer .filter-chips{margin:0}
+#s-gamble .pnl-filter-drawer .fchip.active{box-shadow:none}
+#pnl-scope-reset,#pnl-roi-details summary,#pnl-calendar-card .seg-btn{min-height:44px}
+.pnl-calendar-tools,.pnl-calendar-nav{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.pnl-calendar-tools{margin-bottom:12px;flex-wrap:wrap}
+.pnl-calendar-nav{flex:1;max-width:224px;margin-inline-start:auto}
+.pnl-calendar-nav button{width:44px;flex-shrink:0}
+#pnl-cal-title{text-align:center;font-size:13px;min-width:78px}
+#pnl-cal-filter-btn{padding-inline:10px}
+#pnl-calendar-card .seg-ctrl{flex-shrink:0;min-width:114px}
+#pnl-calendar-card .seg-btn{padding:6px 4px;font-size:12px}
+#s-gamble .pnl-balances{display:flex;flex-wrap:wrap;gap:12px 14px;margin-top:8px;font-variant-numeric:tabular-nums}
+.pnl-balances>div{max-width:100%;overflow-wrap:break-word}
+#s-gamble .pnl-simple-metric{max-width:100%;font-variant-numeric:tabular-nums}
+@media(max-width:390px){
+  .pnl-board-tools button{font-size:12px;gap:3px;padding-inline:3px}
+  .pnl-board-tools i{font-size:14px}
+}
+@media(max-width:350px){
+  .pnl-board-tools i{display:none}
+  #s-gamble .nav-bar{padding-inline:12px;gap:5px}
+  #s-gamble .nav-actions{gap:5px}
+  #s-home .home-add-btn{font-size:12px;gap:3px}
+  #s-home .mval{font-size:15px}
+  #s-gamble .ai-top-btn{padding-inline:8px}
+}
+#app-version{font-size:12px;letter-spacing:0;font-weight:600;margin-inline-start:8px;color:var(--ink2)}
+.icon-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.icon-settings button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-height:64px;padding:8px 2px;border:1px solid var(--bdr);border-radius:12px;
+  background:var(--surf);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer;
+}
+.icon-settings i{font-size:21px;color:var(--g3)}
 /* A single list keeps each setting next to the panel it expands. */
 #s-settings .scroll-body{grid-template-columns:minmax(0,1fr);gap:8px;}
 #s-settings .set-group{margin:20px 0 4px;font-size:12px;letter-spacing:.03em;}
@@ -1569,10 +1666,47 @@ body:has(#s-home.active) #global-fab{display:none!important;}
 .modal .fval[type="date"]{min-width:138px;}
 .modal .ttype{min-height:44px;padding:8px 4px;}
 .modal .sbtn{border-radius:12px;box-shadow:none;}
-#m-txn .amt-disp{font-size:clamp(30px,10vw,46px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-1px;}
+#m-txn .txn-amount{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 18px 12px;min-height:60px;}
+#m-txn #t-cur{flex:none;min-height:44px;padding:0 10px;border:1px solid var(--bdr2);border-radius:12px;background-color:var(--g2);color:var(--g3);font:inherit;font-size:16px;font-weight:700;}
+#m-txn #t-cur:focus-visible{outline:3px solid var(--g);outline-offset:2px;}
+#m-txn .amt-disp{min-width:0;min-height:0;padding:0;text-align:right;font-size:clamp(28px,9vw,42px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1.15;}
+#m-txn .amt-expr{margin:0 18px 6px;text-align:right;overflow-wrap:anywhere;}
+#m-txn .amt-expr:empty{display:none;}
 #m-txn .calc-op{height:44px;border-radius:10px;box-shadow:none;}
-#m-txn .np{min-height:48px;padding:14px 0;}
+#m-txn .np{min-height:48px;padding:12px 0;}
 #m-txn .cat-chip,#m-txn .acct-chip{box-shadow:none;border-radius:10px;}
+/* Keep the keypad and save action together without overlaying the optional fields. */
+@media(max-height:820px){
+  #m-txn .mhandle{display:none;}
+  #m-txn .mtitle{min-height:52px;padding-block:6px;}
+  #m-txn .mclose{top:4px;}
+  #m-txn .type-toggle{margin-bottom:4px;}
+  #m-txn .txn-amount{min-height:50px;margin-bottom:6px;}
+  #m-txn .cat-scroll{padding-bottom:8px;}
+  #m-txn .cat-chip{padding-block:6px;}
+  #m-txn .acct-lbl{padding-block:0 5px;}
+  #m-txn .np{padding:6px 0;}
+  #m-txn .sbtn{padding:12px;margin-top:10px;min-height:48px;}
+}
+@media(max-height:730px){
+  #m-txn .cat-chip{flex-direction:row;gap:5px;padding:6px 9px;min-height:44px;}
+  #m-txn .cat-chip span:last-child{font-size:12px;}
+  #m-txn .cat-scroll,#m-txn .calc-ops{padding-bottom:5px;}
+  #m-txn .amt-disp{font-size:clamp(26px,8vw,32px);}
+  #m-txn .acct-lbl{font-size:11px;line-height:14px;padding-bottom:2px;}
+  #m-txn .np{min-height:44px;}
+  #m-txn .sbtn{margin-top:6px;}
+}
+@media(max-height:620px){
+  #m-txn .mtitle{min-height:46px;font-size:16px;}
+  #m-txn .mclose{top:1px;}
+  #m-txn .type-toggle{padding:2px;margin-bottom:2px;}
+  #m-txn .txn-amount{min-height:44px;margin-bottom:4px;}
+  #m-txn .acct-lbl{float:left;display:flex;align-items:center;height:44px;max-width:32%;padding:0 5px 0 12px;letter-spacing:0;text-transform:none;}
+  #m-txn #acct-chips,#m-txn #acct-to-chips{padding-left:2px;}
+  #m-txn .calc-ops{gap:4px;padding-inline:12px;}
+  #m-txn .sbtn{min-height:44px;padding:9px;}
+}
 #s-wallet button:focus-visible,#s-gamble button:focus-visible,#s-settings button:focus-visible,.modal button:focus-visible{outline:3px solid var(--g);outline-offset:2px;}
 @media(min-width:760px){#s-settings .scroll-body{max-width:720px;margin:0 auto;}}
 @media(max-width:759px),(display-mode:standalone){
@@ -1665,8 +1799,6 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   </div>
 </div>
 
-<button class="fab" id="global-fab" onclick="fabAction()" aria-label="Add — drag to move" title="Add / drag to move"><i class="ti ti-plus" aria-hidden="true"></i></button>
-
 <nav class="bottom-nav" id="bottom-nav">
   <span class="nav-island" aria-hidden="true"></span>
   <button class="tab-btn active" onclick="goTab('home',this)"><i class="ti ti-home-2"></i><span data-i="home"></span></button>
@@ -1733,7 +1865,11 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   </div>
   <div id="pos-adders" style="display:none;padding:8px 18px 22px"></div>
   <div id="txn-normal">
-  <div class="amt-disp" id="amt-disp">0</div>
+  <div class="txn-amount">
+    <span id="t-cur-label" data-i="currency" hidden></span>
+    <select id="t-cur" aria-labelledby="t-cur-label"><option>HKD</option><option>RMB</option><option>USD</option><option>JPY</option></select>
+    <div class="amt-disp" id="amt-disp">0</div>
+  </div>
   <div class="amt-expr" id="amt-expr"></div>
   <div class="cat-scroll" id="cat-chips"></div>
   <div id="inline-newcat" style="display:none;padding:0 18px 10px">
@@ -1782,7 +1918,6 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   <button class="sbtn" onclick="saveTxn()" data-i="save"></button>
   <div class="fsec">
     <div class="frow"><span class="flbl" data-i="note"></span><input class="fval" id="t-note" data-ph="noteph"></div>
-    <div class="frow"><span class="flbl" data-i="currency"></span><select class="fval" id="t-cur"><option>HKD</option><option>RMB</option><option>USD</option><option>JPY</option></select></div>
     <div class="frow"><span class="flbl" data-i="date"></span><input class="fval" type="date" id="t-date"></div>
     <div class="frow" id="t-person-row" style="display:none"><span class="flbl" data-i="person"></span><input class="fval" id="t-person" data-ph="personph"></div>
   </div>
@@ -1927,7 +2062,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   <div id="rec-list" style="padding:0 4px 10px;max-height:55vh;overflow-y:auto"></div>
 </div></div>
 
-<div class="modal-wrap" id="m-ar" onclick="closeM('m-ar')"><div class="modal" onclick="event.stopPropagation()">
+<div class="modal-wrap" id="m-ar" onclick="rpBackdropClose(this)"><div class="modal" onclick="event.stopPropagation()">
   <button class="mclose" onclick="closeM('m-ar')" aria-label="Close">&times;</button>
   <div class="mhandle"></div><div class="mtitle" data-i="addar"></div>
   <div class="seg-ctrl" style="margin:0 0 12px"><button class="seg-btn active" id="ar-dir-r" onclick="setArDir('r',this)" data-i="dirrecv"></button><button class="seg-btn" id="ar-dir-p" onclick="setArDir('p',this)" data-i="dirpay"></button><button class="seg-btn" id="ar-dir-ri" onclick="setArDir('ri',this)"></button></div>
@@ -1943,7 +2078,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   <button class="sbtn" onclick="saveAR()" data-i="save"></button>
 </div></div>
 
-<div class="modal-wrap" id="m-settle" onclick="closeM('m-settle')"><div class="modal" onclick="event.stopPropagation()">
+<div class="modal-wrap" id="m-settle" onclick="rpBackdropClose(this)"><div class="modal" onclick="event.stopPropagation()">
   <button class="mclose" onclick="closeM('m-settle')" aria-label="Close">&times;</button>
   <div class="mhandle"></div><div class="mtitle" id="settle-title">Settle</div>
   <div id="settle-sub" style="font-size:13px;color:var(--ink3);margin-bottom:12px"></div>
@@ -1960,7 +2095,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   <button class="sbtn" onclick="confirmSettle()" data-i="save"></button>
 </div></div>
 
-<div class="modal-wrap" id="m-group" onclick="closeM('m-group')"><div class="modal" onclick="event.stopPropagation()">
+<div class="modal-wrap" id="m-group" onclick="rpBackdropClose(this)"><div class="modal" onclick="event.stopPropagation()">
   <button class="mclose" onclick="closeM('m-group')" aria-label="Close">&times;</button>
   <div class="mhandle"></div><div class="mtitle" data-i="splitbill"></div>
   <div class="msub-lbl" data-i="splitbillhint"></div>
@@ -2289,6 +2424,8 @@ const LANGS={
   en:{home:'Home',txns:'Record',auto:'Auto',settings:'Settings',networth:'Net worth',cashflow:'Cash flow',arowed:'Receivable',payable:'Payable',dirrecv:'Receivable · owed to me',dirpay:'Payable · I owe',settlepay:'Settle ✓',week:'Week',month:'Month',year:'Year',alltime:'All time',totalspend:'Total spend',income:'Income',spendbycat:'Spend by category',wealthtrend:'Wealth trend',granday:'Day',granweek:'Week',granmonth:'Month',recallbtn:'Recall',recent:'Recent',argroup:'A/R + Group Bills',splitbill:'Split bill',outstanding:'Outstanding',gamblepnl:'Invest P&L',addsession:'+ Session',alltimepnl:'All-time P&L (HKD)',totalbuyin:'Total buy-in',totalcashout:'Total cashout',byvenue:'By venue',sessions:'Sessions',autopay:'Auto-pay',addbill:'+ Bill',monthlytotal:'Monthly total',activebills:'Active bills',upcoming:'Upcoming',allbills:'All recurring bills',language:'Language',mergecats:'Merge categories',mergehint:'Tap 2+ categories → merge',addalias:'Add alias',addcat:'Add category',allcats:'All categories',newtxn:'New transaction',expense:'Expense',income:'Income',transfer:'Transfer',note:'Note',currency:'Currency',date:'Date',person:'Person',oneofflbl:'One-off — exclude from monthly avg',save:'Save',addar:'Add R/P entry',name:'Name',amount:'Amount',for:'For',title:'Title',totalHKD:'Total (HKD)',peopleinclme:'Participants',mechip:'Me',mehint:'count my share',helponly:'I only front (no share)',addperson:'+ Person',creategroup:'Create group bill',splitbillhint:'You paid full — split equally',venue:'Venue',buyin:'Buy-in',cashout:'Cashout',notes:'Notes',savesession:'Save session',newsession:'New poker session',newautopay:'New auto-pay bill',autopayhint:'Auto-records as expense monthly',billname:'Bill name',payday:'Pay on day',account:'Account',saveautopay:'Save auto-pay',mergebtn:'Merge selected',savealias:'Save alias',add:'Add',pending:'Pending',group:'Group',settled:'Settled',all:'All',oneoff:'One-off',mergenameph:'New category name',aliasph:'Alias (e.g. 賭, N8)',catnameph:'Category name',noteph:'e.g. MTR, lunch...',personph:'Name (→ A/R)',forph:'e.g. dinner, concert...',billtitleph:"e.g. dinner at Megan's",cashoutph:'leave blank if still open',notesph:'MTT, cash game...',billnameph:"e.g. Gold's Gym",accountph:'e.g. HSBC, Hang, Octopus',autopaydue:'Auto-pay due soon',transferresolver:'Transfer → A/R resolver',addtoar:'Add to A/R',skip:'Skip',groupunpaid:' group unpaid',nothisperiod:'No expenses this period',notxn:'No transactions yet',noar:'No entries yet',nosessions:'No sessions yet',nobills:'No bills yet',openstr:'open',closedstr:'closed',awaitcashout:'awaiting cashout',activebadge:'active',pausedbadge:'paused',pause:'Pause',resume:'Resume',yourshare:'Your share',eachowes:'Each owes you',totalar:'Total A/R',people:'people',nameph:"Friend's name",addstock:'Add Stock',addcrypto:'Add Crypto',ticker:'Ticker / Name',entryprice:'Entry price',exitprice:'Exit price (opt.)',qty:'Qty / Units',budgetprice:'Target price',currentprice:'Current price',portpnllabel:'Portfolio P&L breakdown',nostockyet:'No stock positions yet',nocryptoyet:'No crypto positions yet',quickemoji:'Quick emoji',deletepos:'Delete',editpos:'Edit',acctfrom:'From account',accounts:'Accounts',addacct:'Add account',acctnameph:'Account name (e.g. HSBC card, Cash)',allaccts:'All accounts',toexcel:'Export to Excel',dataexport:'Data export',exporthint:'Export all your records to an Excel file',databackup:'Backup / Restore',backuphint:'Export on the phone holding your latest data, then AirDrop the account copy to your Mac. Credential settings are omitted; financial data is still private.',copybackup:'Download account copy (no credentials)',restorehint:'Select a device copy or legacy backup to preview, then add separate profiles. Existing computer data will not be replaced.',restoreph:'Paste backup JSON here…',restorebackup:'Preview copy',pickfile:'Pick file',backupcopied:'✅ Copied to clipboard and downloaded. Save it in Notes.',restoreok:'✅ Restored. Reloading…',restorebad:'Invalid backup data',restoreconfirm:'Overwrite ALL current data with this backup?',mpimport:'Import Money+ records',mpimporthint:'Import income/expenses from a Money+ Excel export. Currency is auto-detected per account (USD/JPY/RMB, else HKD) and the records count in your spend/income totals, pie charts and trend (by date). Existing records are untouched; duplicates skipped; reversible. Transfers are not imported.',mppick:'Pick Money+ Excel file',mpundo:'Remove all imported records',account_col:'Account',acctto:'To account',transferhint:'Move money between your accounts (e.g. Cash → Bank card)',sametransfererr:'From and To accounts must differ',addacctchip:'Add account',recurlbl:'Make this a monthly auto-payment',recurday:'Auto-pay on day',wallet:'Wallet',fundaccts:'Accounts',acctbalance:'Account balance',totalbalance:'Total balance (HKD)',openingbal:'Opening balance',setopening:'Set opening balance',balancehint:'Balance = opening + income − expense ± transfers',inflow:'In',outflow:'Out',single:'One-off',editbalance:'Adjust opening balance',saveopening:'Save',noacctyet:'No accounts yet',investacct:'Investment account',isinvestq:'Is this an investment account?',isinvesthint:'Investment accounts can fund P&L positions (stocks / crypto / poker)',yes:'Yes, investment',no:'No, regular',noinvestacct:'No investment account yet — create one in Accounts first',positioncash:'Cash',deployed:'Deployed',connectacct:'Connect investment account',deltxnq:'Delete this record?',portfvalue:'Portfolio value',totaltrend:'Total',usemargin:'Use margin?',marginhint:'If account cash is short, borrow on margin to enter',insufficient:'Not enough cash in account. Turn on margin or lower the amount.',marginbadge:'margin',endpos:'End position',endposq:'End at current price? Converts the position to cash at its current price.',totalworth:'Total worth',marginused:'Margin used',pnlbreakdown:'P&L',totalasset:'Total assets',fixedasset:'Fixed assets',quickasset:'Quick assets / cash',totaldebt:'Total debt',shortdebt:'Short debt',longdebt:'Long-term debt',netbalance:'Account net balance',debtbadge:'debt',longdebt:'Long-term debt',adddebt:'Add debt',debtoutstanding:'Outstanding',debtinterest:'Interest',debtmonthly:'Monthly',debtpaid:'Repaid',debtbalance:'Current balance',debtapr:'APR %',debtcompound:'Interest type',debtcmonthly:'Monthly compound',debtcannual:'Annual compound',debtcsimple:'Simple (on principal)',debtnointerest:'Stop counting interest',debtpaused:'Paused',debtrepay:'Repayment',mo:'mo',incomebycat:'Income by category',customrange:'Custom',rangeto:'to',apply:'Apply',nothisincome:'No income this period',theme:'Theme',themelight:'Light',themedark:'Dark',themeauto:'Auto',numfmt:'Number format',numfull:'Full (1,000)',numabbr:'Short (1K / 1M)',numfmthint:'Abbreviate long numbers to save space (1,000→1K, 1,000,000→1M)',motionmode:'Motion mode',motiondance:'Lively',motionquiet:'Quiet',motionhint:'Quiet mode stops constant bouncing, pulses, and press scaling.',refreshprices:'Refresh prices',pricesupdated:'Updated',pricesfail:'Update failed (using last prices)',stockapi:'Stock price API',stockapihint:'Paste a free Twelve Data API key to auto-update stock prices (leave blank to keep stocks manual).',savekey:'Save',stockapinote:'Sign up free at twelvedata.com (no credit card). The key is stored only on this device, never written into the code.',keysaved:'API key saved',keycleared:'API key cleared',apisym:'API symbol',apisymph:'US: leave blank; HK e.g. 0700:XHKG',excluded:'Excluded',exclude:'Exclude',included:'Include',excludetip:'Exclude from / include in totals',dispcur:'Default currency',privacyon:'Show amounts',privacyoff:'Hide amounts',calendar:'Daily balance',caltitle:'Daily cash flow',calhint:'Green = net in that day, red = net out',live:'live',sell:'Sell',sellpos:'Sell position',sellqty:'Sell qty',sellprice:'Sell price',sellavail:'Avail',soldlot:'Sold',sellerr:'Invalid quantity or price',privateequity:'Private equity',pctowned:'% owned',invested:'Invested',valuation:'Valuation',holdings:'Holdings',pnlsections:'P&L sections (show / order)',aiassist:'AI assistant',aiprovider:'AI provider',aikey:'AI API key',aimodel:'Model (optional)',aiask:'Ask AI',aiph:'Ask about your finances…',aithinking:'Thinking…',ainokey:'Add an AI API key in Settings first',aierr:'AI request failed',credit:'Credit score (TU)',addscore:'Log score',estscore:'Estimated score',creditlimit:'Total card limit',creditdisc:'Rough estimate, not an official score',utilisation:'Card utilisation',officialscore:'Official score',friends:'Friends',browse:'Browse',browsetitle:'Browse available instruments',search:'Search ticker / name…',noresults:'No results',notonplan:'This market may not be available on your API plan — you can still add it manually.',loadingdata:'Loading…',addmanual:'Add manually',poker:'Poker',stocks:'Stocks',crypto:'Crypto',sessionspnl:'Sessions P&L',unrealisedpnl:'Unrealised P&L',realisedpnl:'Realised',costlbl:'Cost',valuelbl:'Value',position:'Position',positionslbl:'Positions',unitslbl:'units',entrylbl:'Entry',exitlbl:'Exit',targetlbl:'Target',txnsunit:'txns',tickerph:'TSLA, BTC, 0700…',penotesph:'Round, terms…',portnotesph:'Exchange, wallet…',tuscoreph:'TU score',penameph:'e.g. FWP',calc:'Project',calctitle:'Compound & DCA calculator',initialamt:'Initial',dcaamt:'DCA amount',growthrate:'Expected growth %',permonth:'per month',peryear:'per year',years:'Years',compound:'Compound',continuous:'Continuous',calculate:'Calculate',futurevalue:'Future value',contributed:'Total contributed',totalgrowth:'Total growth',sectionnameph:'Section name (e.g. Housing investment)',pokerdetail:'Hand details (optional)',blinds:'Blinds',blindsph:'e.g. 1/2',maxplayers:'Max players',bbsize:'Value per BB',resultbb:'Result (BB)',resultbbph:'win +, lose −',autoincome:'Auto income',addincome:'Add income',incomename:'Income name',frequency:'Frequency',freqnone:'One-off',freqday:'Daily',freqmonth:'Monthly',freqquarter:'Every 3 months',freqhalf:'Every 6 months',freqyear:'Yearly',peryearshort:'/yr',linkposition:'Link position (optional)',dividendhint:'Recurring income like dividends / interest',accttype:'Account type',kindcash:'Cash',kinddebit:'Debit card',kindcredit:'Credit card',kindbank:'Bank account',kindewallet:'E-wallet',kindinvest:'Investment',kindother:'Other',dividend:'Dividend / interest',divamount:'Dividend amount',divyield:'Dividend yield %',divnone:'No auto',recordnow:'Record one now',budget:'Budget cost',record:'Record',history:'Change history',nohistory:'No records yet',act_add:'Added',act_edit:'Edited',act_sell:'Sold',act_delete:'Deleted',attachment:'Attach',aifiletoobig:'File too large (max 4MB, not saved to local history)',aideepseeknovision:'DeepSeek has no vision support here. Remove the attachment and ask again.',fxrates:'Currency rates',usedrates:'Current app rates',lastupdated:'Last updated',fallbackrate:'Using fallback rates',hkdperunit:'HKD per 1 unit',mybillrecord:'My spending record',billrecordhint:'Auto-adds a Wallet expense / spending category',aropen:'R/P opened',arsettle:'R/P settled',debtopen:'Debt opened',showhide:'Show / hide',netassettip:'Off = exclude from net assets, keep cash flow only',settleamt:'Amount to settle',settleamthint:'Less than the full amount = partial settle, the rest stays outstanding',acctnethint:'Accounts + holdings only — excludes long-term debt; Home "Net worth" is the full picture',txnsearchph:'Search note / category / amount…',deleted:'Deleted',undo:'Undo',negcashwarn:'negative cash',sg1:'Appearance & general',sg2:'P&L & automation',sg3:'Categories',sg4:'Accounts',sg5:'Tools',sg6:'Data',cloudsync:'Cloud sync',cloudenable:'Enable auto sync',cloudhint:'Legacy sync transfers the entire profile, without record-level merging. Encryption alone does not establish account access controls. Compare a device copy below before connecting a new device.',cloudpassph:'End-to-end passphrase (never leaves your device in plain text)',cloudsave:'Save settings',cloudnow:'Sync now',cloudsql:'Security setup info'}
 };
 
+Object.assign(LANGS.zh,{calmonth:'月',calyear:'年',iconsettings:'圖示管理',iconaccounts:'戶口',iconcategories:'分類',iconholdings:'持倉',matchicons:'配圖'});
+Object.assign(LANGS.en,{calmonth:'Month',calyear:'Year',iconsettings:'Icon management',iconaccounts:'Accounts',iconcategories:'Categories',iconholdings:'Holdings',matchicons:'Icons'});
 Object.assign(LANGS.zh,{
   divyieldperiod:'每期股息／利息率 %',
   apyday:'APY→每日',apymonth:'APY→每月',apyquarter:'APY→每季',apyhalf:'APY→每半年',apyyear:'APY→每年',
@@ -2303,13 +2440,13 @@ Object.assign(LANGS.en,{
 });
 Object.assign(LANGS.zh,{
   applytorecord:'選擇要處理的明細',selectrecordhint:'可點選一筆或多筆；再點一次即可取消。多選時會按每筆完整餘額批量處理。',selectrecordfirst:'請先選擇要收回／還款的明細',
-  rpcollect:'收回',rppay:'還款',editrecord:'編輯',deleterecord:'刪除',editpayment:'更改收款',deletepayment:'撤銷收款',
+  rpcollect:'收回',rppay:'還款',editrecord:'編輯',deleterecord:'刪除',editpayment:'更改收款',deletepayment:'撤銷收款',editrepayment:'更改還款',deleterepayment:'撤銷還款',
   rporiginal:'原額',rppaid:'已收',rppaidout:'已付',rpoutstanding:'餘額',rppayment:'收款',rppaymentout:'還款',
   rpamountbelowpaid:'新總額不可低於已收／已付金額',rppaymentlock:'已有收款／還款後不可更改方向、類型或幣種',settleoverdue:'金額不可超過所選明細的餘額'
 });
 Object.assign(LANGS.en,{
   applytorecord:'Select records to handle',selectrecordhint:'Select one or several records; tap again to deselect. Multiple selections settle each full outstanding balance.',selectrecordfirst:'Choose at least one record to settle',
-  rpcollect:'Collect',rppay:'Pay',editrecord:'Edit',deleterecord:'Delete',editpayment:'Edit payment',deletepayment:'Undo payment',
+  rpcollect:'Collect',rppay:'Pay',editrecord:'Edit',deleterecord:'Delete',editpayment:'Edit payment',deletepayment:'Undo payment',editrepayment:'Edit repayment',deleterepayment:'Undo repayment',
   rporiginal:'Original',rppaid:'Collected',rppaidout:'Paid',rpoutstanding:'Outstanding',rppayment:'Payment',rppaymentout:'Repayment',
   rpamountbelowpaid:'The new total cannot be below the amount already paid',rppaymentlock:'Direction, type, and currency cannot change after a payment',settleoverdue:'Amount cannot exceed the selected record balance'
 });
@@ -3547,7 +3684,7 @@ function applyI18n(){
   document.querySelectorAll('.lang-btn').forEach((b,i)=>{b.classList.toggle('active',i===(S.lang==='zh'?0:1));});
   document.getElementById('add-ar-btn').innerHTML=`<i class="ti ti-user-plus" style="vertical-align:-2px;margin-right:6px"></i>${t('addar')}`;
 }
-function setLang(l){S.lang=l;saveS();applyI18n();renderHome();if(S.activeTab==='gamble')renderGamble();if(S.activeTab==='wallet')refreshWallet();if(S.activeTab==='settings')renderSettings();}
+function setLang(l){S.lang=l;saveS();applyI18n();applyPrivacy();renderHome();if(S.activeTab==='gamble')renderGamble();if(S.activeTab==='wallet')refreshWallet();if(S.activeTab==='settings')renderSettings();}
 
 // ─── PERIOD FILTER ─────────────────────────────────────────
 function periodMatchDate(dateStr,period){
@@ -4144,9 +4281,9 @@ function refreshWallet(){
 function updateFab(){
   const fab=document.getElementById('global-fab');
   if(!fab)return;
-  // Wallet: show add for txn & ar panes (not on the accounts-balance pane)
+  // R/P has inline add actions. A floating button would intercept taps on settlement controls.
   let show=S.activeTab==='home';
-  if(S.activeTab==='wallet')show=(S.walletPane==='txn'||S.walletPane==='ar');
+  if(S.activeTab==='wallet')show=S.walletPane==='txn';
   fab.style.display=show?'flex':'none';
 }
 function fabAction(){
@@ -4292,7 +4429,36 @@ function receiveBankCapture(){
     bankField('message').textContent=tt('通知已帶入，尚未儲存。請確認係正確帳本，再填商戶、核對日期及保留草稿。','Notice received but not saved. Check the profile, merchant and date, then save a draft.');
   }catch(e){showToast(tt('通知匯入內容無效。','Invalid notification input.'),1);}
 }
-function openTxnModal(){S._editTxnId=null;S.amtStr='0';S.amtExpr='';updateAmtDisplay();document.getElementById('t-note').value='';document.getElementById('t-cur').value=S.dispCur||'HKD';document.getElementById('t-date').value=today();document.getElementById('t-person').value='';document.getElementById('oneoff-toggle').classList.remove('on');document.getElementById('recur-toggle').classList.remove('on');document.getElementById('recur-day-wrap').style.display='none';document.getElementById('inline-newcat').style.display='none';document.getElementById('inline-newacct').style.display='none';setTT('expense');renderCatChips();renderAcctChips();applyI18n();document.getElementById('m-txn').classList.add('open');}
+function useTxnAccountCurrency(){
+  const account=getAcct(S.selAcct);
+  // Legacy wallet accounts without a currency use HKD in acctCash as well.
+  const currency=account?(account.cur||'HKD'):(S.dispCur||'HKD');
+  document.getElementById('t-cur').value=currency;
+}
+function showTxnSheet(){
+  const modal=document.getElementById('m-txn');
+  modal.classList.add('open');
+  modal.querySelector('.modal').scrollTop=0;
+  // Keep an existing selection in view even when the list has been scrolled or reordered.
+  modal.querySelectorAll('.cat-scroll .cat-chip.sel').forEach(chip=>{
+    const list=chip.parentElement;
+    list.scrollLeft+=chip.getBoundingClientRect().left-list.getBoundingClientRect().left-(list.clientWidth-chip.offsetWidth)/2;
+  });
+}
+function openTxnModal(){
+  S._editTxnId=null;S.amtStr='0';S.amtExpr='';updateAmtDisplay();
+  document.getElementById('t-note').value='';
+  document.getElementById('t-date').value=today();
+  document.getElementById('t-person').value='';
+  document.getElementById('oneoff-toggle').classList.remove('on');
+  document.getElementById('recur-toggle').classList.remove('on');
+  document.getElementById('recur-day-wrap').style.display='none';
+  document.getElementById('inline-newcat').style.display='none';
+  document.getElementById('inline-newacct').style.display='none';
+  setTT('expense'); // Resolves the fallback account before choosing a currency.
+  useTxnAccountCurrency();
+  applyI18n();showTxnSheet();
+}
 function editTxn(id){
   const tx=S.txns.find(x=>String(x.id)===String(id));if(!tx)return;
   if(tx.debtId!=null){showToast(tt('這是連動債務記錄，不能當普通收支修改。請在長期負債設定管理；新還款可用刪除／撤銷一起還原。','Linked debt entries cannot be edited as ordinary transactions. Manage the debt in settings; eligible new repayments support linked deletion and undo.'),1);return;}
@@ -4314,7 +4480,7 @@ function editTxn(id){
   document.getElementById('oneoff-toggle').classList.toggle('on',!!tx.oneOff);
   applyI18n();
   const ttl=document.querySelector('#m-txn .mtitle');if(ttl)ttl.textContent='✏️ '+t('act_edit');
-  document.getElementById('m-txn').classList.add('open');
+  showTxnSheet();
 }
 function toggleRecur(){const tg=document.getElementById('recur-toggle');tg.classList.toggle('on');document.getElementById('recur-day-wrap').style.display=tg.classList.contains('on')?'block':'none';}
 function openARModal(){S._editArId=null;['ar-name','ar-amt','ar-desc'].forEach(id=>document.getElementById(id).value='');const nm=document.getElementById('ar-name'),ds=document.getElementById('ar-desc');if(nm)nm.placeholder=t('nameph');if(ds)ds.placeholder=t('forph');document.getElementById('ar-cur').value=S.dispCur||'HKD';fillAcctSelect('ar-acct',S.selAcct);renderARIncomeCats(S.selCat);document.getElementById('ar-date').value=today();setArDir('r');const ttl=document.querySelector('#m-ar .mtitle');if(ttl){ttl.setAttribute('data-i','addar');ttl.textContent=t('addar');}document.getElementById('m-ar').classList.add('open');}
@@ -4342,7 +4508,7 @@ function setArDir(d,btn){
   if(catRow)catRow.style.display=d==='ri'?'flex':'none';
   if(d==='ri')renderARIncomeCats(document.getElementById('ar-cat')?.value||S.selCat);
 }
-function openGroupModal(){document.getElementById('gb-date').value=today();document.getElementById('gb-total').value='';document.getElementById('gb-title').value='';fillAcctSelect('gb-acct',S.selAcct);S._billInc=[];S._billAmt={};S._billMe=true;S._billCat=S.selCat||'food';if(!getCat(S._billCat)||['income','freelance','cashback','other_inc'].includes(S._billCat))S._billCat='food';document.getElementById('gb-newfriend').placeholder=t('nameph');renderBillCats();renderBillFriends();document.getElementById('m-group').classList.add('open');}
+function openGroupModal(){document.getElementById('gb-date').value=today();document.getElementById('gb-total').value='';document.getElementById('gb-title').value='';fillAcctSelect('gb-acct',S.selAcct);S._billInc=[];S._billAmt={};S._billMe=true;S._billCat=S.selCat||'food';if(!getCat(S._billCat)||['income','freelance','cashback','other_inc'].includes(S._billCat))S._billCat='food';document.getElementById('gb-newfriend').value='';document.getElementById('gb-newfriend').placeholder=t('nameph');renderBillCats();renderBillFriends();document.getElementById('m-group').classList.add('open');}
 function toggleBillMe(){S._billMe=!S._billMe;renderBillCats();renderBillFriends();}
 function openGambleModal(editId,defaultSecId){
   const g=editId?(S.gamble||[]).find(x=>String(x.id)===String(editId)):null;
@@ -4365,7 +4531,26 @@ function openGambleModal(editId,defaultSecId){
   document.getElementById('g-margin-toggle').classList.toggle('on',!!(g&&g.margin));
   applyI18n();document.getElementById('m-gamble').classList.add('open');
 }
-function closeM(id){document.getElementById(id).classList.remove('open');if(id==='m-ai')setAiAttachment(null);if(id==='image-icon-modal')cancelImageIcon();if(id==='wallet-icon-match-modal')walletIconMatchDraft=null;if(id==='m-bank-inbox'){resetBankForm();bankInboxContext=null;}}
+function rpBackdropClose(modal){
+  if(modal.dataset.rpDraft){
+    showToast(tt('已輸入資料 — 請按 × 關閉','Draft in progress — use × to close'));
+    return;
+  }
+  closeM(modal.id);
+}
+function installRpDraftGuards(){
+  // Only user edits mark a draft. Populating the amount for a repayment or an edit is safe to dismiss.
+  for(const id of ['m-ar','m-settle','m-group']){
+    const modal=document.getElementById(id);
+    const mark=()=>{modal.dataset.rpDraft='1';};
+    modal.addEventListener('input',mark);
+    modal.addEventListener('change',mark);
+    modal.addEventListener('click',e=>{
+      if(e.target.closest('.cat-chip,.seg-btn,.settle-record-choice'))mark();
+    },true);
+  }
+}
+function closeM(id){const modal=document.getElementById(id);modal.classList.remove('open');delete modal.dataset.rpDraft;if(id==='m-ai')setAiAttachment(null);if(id==='image-icon-modal')cancelImageIcon();if(id==='wallet-icon-match-modal')walletIconMatchDraft=null;if(id==='m-bank-inbox'){resetBankForm();bankInboxContext=null;}}
 // "Position" tab in the + modal: launcher buttons to add P&L holdings (same actions as the old P&L top bar)
 function renderPositionAdders(){
   const el=document.getElementById('pos-adders');if(!el)return;
@@ -4476,7 +4661,13 @@ function renderAcctChips(){
   const addChip=`<div class="cat-chip" onclick="toggleInlineAcct()" style="border-style:dashed"><span style="font-size:20px">＋</span><span>${t('addacct')}</span></div>`;
   document.getElementById('acct-chips').innerHTML=chips+addChip;
 }
-function selAcctChip(id,el){S.selAcct=id;bumpMRU('acctMRU',id);saveS();document.querySelectorAll('#acct-chips .cat-chip').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');const ac=getAcct(id);const tc=document.getElementById('t-cur');if(ac&&ac.cur&&tc)tc.value=ac.cur;}
+function selAcctChip(id,el){
+  if(S.selAcct===id)return; // Preserve any explicit transaction currency.
+  S.selAcct=id;useTxnAccountCurrency();
+  bumpMRU('acctMRU',id);saveS();
+  document.querySelectorAll('#acct-chips .cat-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
 function renderAcctToChips(){
   let accts=(S.accounts||[]).slice();
   accts=mruSort(accts,'acctMRU',a=>a.id);
@@ -4495,7 +4686,7 @@ function addInlineAcct(){
   const kind=document.getElementById('inline-acct-kind').value;const isInvest=kind==='invest';
   const secondaryKind=document.getElementById('inline-acct-secondary').value||'none';
   if(!S.accounts.find(a=>a.id===id))S.accounts.push({id,label:name,labelEn:name,icon,isInvest,kind,secondaryKind,cur:S.dispCur||'HKD'});
-  S.selAcct=id;
+  if(S.selAcct!==id){S.selAcct=id;useTxnAccountCurrency();}
   document.getElementById('inline-acct-icon').value='';
   document.getElementById('inline-acct-name').value='';
   document.getElementById('inline-acct-secondary').value='none';
@@ -4507,51 +4698,69 @@ function linkedRPFlow(tx){
     (tx.type==='ar_move'&&(tx.groupId!=null||tx.isGroupBill))||
     (tx.isGroupBill&&String(tx.note||'').includes('R/P')));
 }
-function txnRow(tx){
+function txnRow(tx,wallet=false){
   const sym=escapeHtml(CUR_SYM[tx.cur]||(tx.cur+' ')),id=inlineJsString(tx.id),note=escapeHtml(tx.note),date=escapeHtml(tx.date),cur=escapeHtml(tx.cur),acct=escapeHtml(tx.acctLabel),toAcct=escapeHtml(tx.toAcctLabel);
-  const sign=tx.type==='income'?'+':tx.type==='transfer'?'⇄':'-';
-  const cls=tx.type==='income'?'pos':tx.type==='transfer'?'':'neg';
   const dim=tx.excluded?'opacity:0.45;':'';
   const exBadge=tx.excluded?`<span class="badge bgr">${t('excluded')}</span>`:'';
   const linkedRP=linkedRPFlow(tx);
-  const exBtn=linkedRP?'':`<button onclick="toggleTxnExclude(${id})" title="${t('excludetip')}" aria-label="${t('excludetip')}" style="padding:10px 9px;border:none;background:none;color:${tx.excluded?'var(--a3)':'var(--ink3)'};font-size:16px;cursor:pointer;flex-shrink:0"><i class="ti ti-${tx.excluded?'eye-off':'eye'}"></i></button>`;
-  const delBtn=linkedRP?'':`<button onclick="deleteTxn(${id})" title="${t('deletepos')}" aria-label="${t('deletepos')}" style="padding:10px 9px;border:none;background:none;color:var(--r3);font-size:17px;cursor:pointer;flex-shrink:0"><i class="ti ti-trash"></i></button>`;
-  const editBtn=linkedRP?'':`<button onclick="editTxn(${id})" title="${t('editpos')}" aria-label="${t('editpos')}" style="padding:10px 9px;border:none;background:none;color:var(--ink3);font-size:15px;cursor:pointer;flex-shrink:0"><i class="ti ti-pencil"></i></button>`;
+  const action=(handler,icon,label,color='var(--ink3)')=>{
+    const text=escapeHtml(label);
+    const style=wallet?'':`style="padding:10px 9px;border:none;background:none;color:${color};font-size:16px;cursor:pointer;flex-shrink:0"`;
+    return `<button type="button" onclick="${handler}" class="txn-action${icon==='trash'?' danger':''}" aria-label="${text}" title="${text}" ${style}><i class="ti ti-${icon}" aria-hidden="true"></i>${wallet?text:''}</button>`;
+  };
+  const excludeLabel=wallet?(tx.excluded?tt('重新計入','Include'):tt('暫不計入','Exclude')):t('excludetip');
+  const exBtn=linkedRP?'':action(`toggleTxnExclude(${id})`,tx.excluded?'eye-off':'eye',excludeLabel,tx.excluded?'var(--a3)':'var(--ink3)');
+  const delBtn=linkedRP?'':action(`deleteTxn(${id})`,'trash',t('deletepos'),'var(--r3)');
+  const editBtn=linkedRP?'':action(`editTxn(${id})`,'pencil',t('editpos'));
+  const row=(bg,icon,title,sub,amount,cls,actions='')=>{
+    const box=`<span class="ibox" style="background:${bg}">${icon}</span>`;
+    const info=`<span class="rinfo"><span class="rtitle">${title}</span><span class="rsub">${sub}</span></span>`;
+    const value=`<span class="ramount ${cls}"${tx.type==='transfer'?' style="color:var(--b3)"':''}>${S.privacy?'••••':amount}</span>`;
+    if(!wallet)return `<div class="crow" style="${dim}">${box}<div class="rinfo"><div class="rtitle">${title}</div><div class="rsub">${sub}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px">${value}${actions}</div></div>`;
+    // Only actionable records get a disclosure. No account, amount or label is used as an HTML id.
+    const content=box+info+value;
+    const klass='crow txn-record'+(tx.excluded?' is-excluded':'');
+    if(!actions)return `<div class="${klass}"><div class="txn-line">${content}</div></div>`;
+    return `<details class="${klass}" name="wallet-record"><summary class="txn-line">${content}</summary><div class="txn-actions">${actions}</div></details>`;
+  };
+  const meta=`${date} · ${cur}${acct?` · ${acct}`:''}`;
+  const amount=sym+escapeHtml((tx.amount??0).toLocaleString());
   if(tx.type==='physical_move'){
     const incoming=tx.direction==='in';
     const label=incoming?tt('出售固定資產','Asset sale'):tt('購入固定資產','Asset purchase');
-    return `<div class="crow"><div class="ibox" style="background:var(--b2)"><i class="ti ti-briefcase"></i></div><div class="rinfo"><div class="rtitle">${note}</div><div class="rsub">${label} · ${date||tt('日期不詳','Date unknown')}${acct?` · ${acct}`:''}</div></div><span class="ramount ${incoming?'pos':'neg'}">${incoming?'+':'−'}${sym}${Number(tx.amount).toLocaleString()}</span></div>`;
+    return row('var(--b2)','<i class="ti ti-briefcase"></i>',note,`${label} · ${date||tt('日期不詳','Date unknown')}${acct?` · ${acct}`:''}`,(incoming?'+':'−')+amount,incoming?'pos':'neg');
   }
   if(tx.type==='ar_move'){
     const incoming=tx.direction==='in';
     const linked=tx.fromRP!=null,settlement=linked&&tx.rpPhase==='settle';
-    const rpEdit=settlement?`<button onclick="editRPSettlement(${id})" title="${t('editpayment')}" aria-label="${t('editpayment')}" style="padding:10px 9px;border:none;background:none;color:var(--ink3);font-size:15px;cursor:pointer;flex-shrink:0"><i class="ti ti-pencil"></i></button>`:(linked?`<button onclick="editAR(${inlineJsString(tx.fromRP)})" title="${t('editrecord')}" aria-label="${t('editrecord')}" style="padding:10px 9px;border:none;background:none;color:var(--ink3);font-size:15px;cursor:pointer;flex-shrink:0"><i class="ti ti-pencil"></i></button>`:'');
-    const rpDelete=settlement?`<button onclick="deleteRPSettlement(${id})" title="${t('deletepayment')}" aria-label="${t('deletepayment')}" style="padding:10px 9px;border:none;background:none;color:var(--r3);font-size:17px;cursor:pointer;flex-shrink:0"><i class="ti ti-trash"></i></button>`:(!linked?delBtn:'');
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:var(--p2)">${incoming?'↙':'↗'}</div><div class="rinfo"><div class="rtitle">${note}${exBadge}<span class="badge bp">R/P</span></div><div class="rsub">${date} · ${cur}${acct?` · ${acct}`:''}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount ${incoming?'pos':'neg'}">${incoming?'+':'-'}${sym}${escapeHtml(tx.amount.toLocaleString())}</span>${rpEdit}${exBtn}${rpDelete}</div></div>`;
+    const rpEdit=settlement?action(`editRPSettlement(${id})`,'pencil',t(incoming?'editpayment':'editrepayment')):(linked?action(`editAR(${inlineJsString(tx.fromRP)})`,'pencil',t('editrecord')):'');
+    const rpDelete=settlement?action(`deleteRPSettlement(${id})`,'trash',t(incoming?'deletepayment':'deleterepayment'),'var(--r3)'):(!linked?delBtn:'');
+    return row('var(--p2)',incoming?'↙':'↗',note+exBadge+'<span class="badge bp">R/P</span>',meta,(incoming?'+':'-')+amount,incoming?'pos':'neg',rpEdit+exBtn+rpDelete);
   }
   if(tx.type==='debt_move'){
     const incoming=tx.direction!=='out';
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:var(--r2)">🏦</div><div class="rinfo"><div class="rtitle">${note}${exBadge}<span class="badge br">${t('longdebt')}</span></div><div class="rsub">${date} · ${cur}${acct?` · ${acct}`:''}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount ${incoming?'pos':'neg'}">${incoming?'+':'-'}${sym}${escapeHtml(tx.amount.toLocaleString())}</span>${exBtn}${delBtn}</div></div>`;
+    return row('var(--r2)','🏦',note+exBadge+`<span class="badge br">${t('longdebt')}</span>`,meta,(incoming?'+':'-')+amount,incoming?'pos':'neg',exBtn+delBtn);
   }
   if(tx.type==='loan_move'){
     const incoming=tx.direction==='in';const detail=tx.loanPhase==='payment'?(t('principalreturn')+' '+fmt(tx.principalHKD||0)+' · '+t('interestreceived')+' '+fmt(tx.interestHKD||0)):t('privatedebt');
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:var(--g2)">🤝</div><div class="rinfo"><div class="rtitle">${note}<span class="badge bg">${t('privatedebt')}</span></div><div class="rsub">${date} · ${detail}${acct?` · ${acct}`:''}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount ${incoming?'pos':'neg'}">${incoming?'+':'−'}${sym}${Number(tx.amount||0).toLocaleString()}</span></div></div>`;
+    return row('var(--g2)','🤝',note+`<span class="badge bg">${t('privatedebt')}</span>`,`${date} · ${detail}${acct?` · ${acct}`:''}`,(incoming?'+':'−')+amount,incoming?'pos':'neg');
   }
   if(tx.type==='transfer'){
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:var(--b2)">⇄</div><div class="rinfo"><div class="rtitle">${note}${exBadge}</div><div class="rsub">${date} · ${acct} → ${toAcct}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount" style="color:var(--b3)">⇄ ${sym}${escapeHtml(tx.amount.toLocaleString())}</span>${editBtn}${exBtn}${delBtn}</div></div>`;
+    return row('var(--b2)','⇄',note+exBadge,`${date} · ${acct} → ${toAcct}`,'⇄ '+amount,'',editBtn+exBtn+delBtn);
   }
   if(txIsRealisedPnl(tx)){
-    const pnl=parseFloat(tx.pnlHKD||0);
-    const win=pnl>=0;
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:${win?'var(--g2)':'var(--r2)'}"><i class="ti ti-chart-line"></i></div><div class="rinfo"><div class="rtitle">${note}<span class="badge bb">P&L</span><span class="badge ${win?'bg':'br'}">${t('realisedpnl')}</span></div><div class="rsub">${date} · HKD${acct?` · ${acct}`:''}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount ${win?'pos':'neg'}">${win?'+':'−'}${fmt(Math.abs(pnl))}</span></div></div>`;
+    const pnl=parseFloat(tx.pnlHKD||0),win=pnl>=0;
+    return row(win?'var(--g2)':'var(--r2)','<i class="ti ti-chart-line"></i>',note+`<span class="badge bb">P&L</span><span class="badge ${win?'bg':'br'}">${t('realisedpnl')}</span>`,`${date} · HKD${acct?` · ${acct}`:''}`,(win?'+':'−')+fmt(Math.abs(pnl)),win?'pos':'neg');
   }
+  const cat=getCat(tx.catId),color=CB[tx.catId]||'#F1EFE8';
   if(tx.rpAccrual){
-    const cat=getCat(tx.catId);const rpEditId=inlineJsString(tx.fromRP);const rpLabel=tt('收入應收','Income receivable');
-    const rpEditBtn=`<button onclick="editAR(${rpEditId})" title="${t('editpos')}" aria-label="${t('editpos')}" style="padding:10px 9px;border:none;background:none;color:var(--ink3);font-size:15px;cursor:pointer;flex-shrink:0"><i class="ti ti-pencil"></i></button>`;
-    return `<div class="crow" style="${dim}"><div class="ibox" style="background:${CB[tx.catId]||'#F1EFE8'}">${itemIcon(cat)}</div><div class="rinfo"><div class="rtitle">${note}<span class="badge bg">${rpLabel}</span></div><div class="rsub">${date} · ${cur}${acct?` · ${acct}`:''} · ${tt('尚未收款','Not collected')}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount pos">+${sym}${escapeHtml(tx.amount.toLocaleString())}</span>${rpEditBtn}</div></div>`;
+    const rpEditBtn=action(`editAR(${inlineJsString(tx.fromRP)})`,'pencil',t('editpos'));
+    return row(color,itemIcon(cat),note+`<span class="badge bg">${tt('收入應收','Income receivable')}</span>`,meta+' · '+tt('尚未收款','Not collected'),'+'+amount,'pos',rpEditBtn);
   }
-  const cat=getCat(tx.catId);
-  return `<div class="crow" style="${dim}"><div class="ibox" style="background:${CB[tx.catId]||'#F1EFE8'}">${itemIcon(cat)}</div><div class="rinfo"><div class="rtitle">${note}${tx.oneOff?`<span class="badge ba">${t('oneoff')}</span>`:''}${tx.autoPayId?'<span class="badge bb">auto</span>':''}${tx.isGroupBill?`<span class="badge bp">${t('group')}</span>`:''}${exBadge}</div><div class="rsub">${date} · ${cur}${acct?` · ${acct}`:''}</div></div><div style="text-align:right;display:flex;align-items:center;gap:2px"><span class="ramount ${cls}">${sign}${sym}${escapeHtml(tx.amount.toLocaleString())}</span>${editBtn}${exBtn}${delBtn}</div></div>`;
+  const title=note||(wallet?escapeHtml(catLabel(cat)||tx.catLabel):'');
+  const badges=(tx.oneOff?`<span class="badge ba">${t('oneoff')}</span>`:'')+(tx.autoPayId?'<span class="badge bb">auto</span>':'')+(tx.isGroupBill?`<span class="badge bp">${t('group')}</span>`:'')+exBadge;
+  const income=tx.type==='income';
+  return row(color,itemIcon(cat),title+badges,meta,(income?'+':'-')+amount,income?'pos':'neg',editBtn+exBtn+delBtn);
 }
 function toggleTxnExclude(id){const tx=S.txns.find(x=>String(x.id)===String(id));if(linkedRPFlow(tx))return;if(tx?.debtId!=null){showToast(tt('連動債務記錄不能單獨排除，否則現金與債務會不一致。','Linked debt entries cannot be excluded separately from the debt.'),1);return;}if(!tx)return;tx.excluded=!tx.excluded;if(saveS()===false)return;refreshAllViews();}
 function debtRepaymentReversal(tx){
@@ -4611,6 +4820,7 @@ function saveTxn(){
   if(!finishAmtCalc()){shakeAmt();return;}
   const amt=parseFloat(S.amtStr);if(!Number.isFinite(amt)||amt<=0){shakeAmt();return;}
   const cur=document.getElementById('t-cur').value;
+  if(!cur){showToast(tt('請選擇交易貨幣。','Select a currency for this transaction.'),1);return;}
   const sameMoney=original&&(original.cur||'HKD')===cur&&Number(original.amount)===amt;
   const amtHKD=sameMoney?Number(original.amtHKD):Number(toHKD(amt,cur).toFixed(2));
   if(!Number.isFinite(amtHKD)||amtHKD<=0){shakeAmt();return;}
@@ -4702,7 +4912,7 @@ function renderSettleRecordChoices(items){
 }
 function syncSettleRecordForm(p,amountOverride,dateOverride,acctOverride){
   if(!p)return;const isPay=p.dir==='p',due=rpSettleDueHKD(p),editing=!!S._editSettleTxnId;
-  document.getElementById('settle-title').textContent=(editing?t('editpayment'):(isPay?t('settlepay'):tt('收回 ✓','Settle ✓')))+' · '+p.name;
+  document.getElementById('settle-title').textContent=(editing?t(isPay?'editrepayment':'editpayment'):(isPay?t('settlepay'):tt('收回 ✓','Settle ✓')))+' · '+p.name;
   document.getElementById('settle-sub').textContent=(p.desc?p.desc+' · ':'')+(p.date||'')+' · '+(isPay?'−':'+')+fmt(due);
   document.getElementById('settle-amt').value=amountOverride!=null?Number(amountOverride).toFixed(2):(due?due.toFixed(2):'');
   document.getElementById('settle-date').value=dateOverride||today();
@@ -5050,7 +5260,7 @@ function renderBudgetCard(){
   const dailyLabel=b.phase==='ended'?tt('已結束','Ended'):b.phase==='upcoming'?tt('期間每日平均','Daily avg for period'):tt('每日平均','Daily avg');
   const dailyValue=b.phase==='ended'?'—':fmtSigned(b.daily);
   const dayText=b.phase==='ended'?tt('已完成','Complete'):b.phase==='upcoming'?`${b.daysUntilStart} ${tt('日後開始','days until start')}`:`${b.daysLeft} ${tt('日','days')}`;
-  el.innerHTML=`<div class="budget-top"><div><div class="mlabel">${title} · ${modeLabel} · ${ymd(b.win.start)} → ${ymd(b.win.end)}</div><div class="budget-val" style="color:${remainCol}">${fmtSigned(b.remain)}</div><div class="msub">${phaseLabel}</div></div><div style="text-align:right"><div class="mlabel">${dailyLabel}</div><div style="font-size:18px;font-weight:800;color:${remainCol}">${dailyValue}</div><div class="msub">${dayText}</div></div></div><div class="budget-subgrid"><div class="budget-mini"><div class="mlabel">${tt('已用預算','Budget used')}</div><strong>${fmt(b.spent)}</strong></div><div class="budget-mini"><div class="mlabel">${tt('流動資金 / 現金','Liquid cash')}</div><strong>${fmt(b.quickAsset)}</strong></div></div>${b.excludedSpent>0?`<div class="msub" style="margin-top:8px">${tt('另有','Plus')} ${fmt(b.excludedSpent)} ${tt('類別支出不扣預算','in category spending excluded from budget')}</div>`:''}<div class="budget-bar"><div class="budget-fill" style="width:${b.pct}%"></div></div>`;
+  el.innerHTML=`<div class="budget-top"><div><div class="mlabel">${title} · ${modeLabel} · ${ymd(b.win.start)} → ${ymd(b.win.end)}</div><div class="budget-val" style="color:${remainCol}">${fmtSigned(b.remain)}</div><div class="msub">${phaseLabel}</div></div><div style="text-align:right"><div class="mlabel">${dailyLabel}</div><div style="font-size:18px;font-weight:800;color:${remainCol}">${dailyValue}</div><div class="msub">${dayText}</div></div></div><div class="budget-subgrid"><div class="budget-mini"><div class="mlabel">${tt('已用預算','Budget used')}</div><strong>${fmt(b.spent)}</strong></div><div class="budget-mini"><div class="mlabel">${tt('預算總額','Budget total')}</div><strong>${fmt(b.targetHKD)}</strong></div></div>${b.excludedSpent>0?`<div class="msub" style="margin-top:8px">${tt('另有','Plus')} ${fmt(b.excludedSpent)} ${tt('類別支出不扣預算','in category spending excluded from budget')}</div>`:''}<div class="budget-bar"><div class="budget-fill" style="width:${b.pct}%"></div></div>`;
 }
 function renderBudgetCategoryFilter(){
   const el=document.getElementById('budget-cat-list'),summary=document.getElementById('budget-cat-summary');if(!el||!summary)return;
@@ -5287,7 +5497,7 @@ function renderHomePriority(bs){
   renderExcludedCount('home-rp-hidden',(S.people||[]).filter(p=>p.excluded===true).length);
   document.getElementById('home-rp-label').textContent=tt('應收／應付 · 查看','Receivable / payable · View');
   document.getElementById('home-rp-value').textContent=t('arowed')+' '+fmt(bs.receivable)+' / '+t('payable')+' '+fmt(bs.payable);
-  document.getElementById('home-quick-hint').textContent=tt('沿用資產明細的速動資產口徑，並非全部可即時提款的現金。','Uses the liquid-assets definition in the asset breakdown; not all of it is immediately withdrawable cash.');
+  document.getElementById('home-quick-hint').textContent=tt('流動資產包括未能即時提取嘅款項。','Some liquid assets may take time to withdraw.');
   const end=new Date(),start=new Date(end);start.setDate(start.getDate()-6);
   document.getElementById('home-recent-label').textContent=tt('最近 7 日記錄','Recent 7 days');
   document.getElementById('home-recent-hint').textContent=ymd(start)+' → '+ymd(end)+' · '+tt('包括今日，不含未來記錄；不跟隨上方期間篩選。','Includes today, excludes future entries; independent of the period filter above.');
@@ -5365,7 +5575,7 @@ function dayGroupedTxnHTML(list,emptyHtml,scope){
     const exp=g.items.filter(tx=>(txReportable(tx)&&tx.type==='expense')||(txIsRealisedPnl(tx)&&(tx.pnlHKD||0)<0)).reduce((a,tx)=>a+(txIsRealisedPnl(tx)?Math.abs(tx.pnlHKD||0):tx.amtHKD),0);
     const net=inc-exp;const open=i===0;
     const bits=[];if(inc)bits.push(`<span style="color:var(--g3)">+${fmt(inc)}</span>`);if(exp)bits.push(`<span style="color:var(--r3)">−${fmt(exp)}</span>`);if(!bits.length)bits.push(`<span>${g.items.length} ${t('txnsunit')}</span>`);
-    return `<div class="day-group" data-day-scope="${scope}" data-day-idx="${i}"><button type="button" class="day-head" onclick="toggleDayGroup('${scope}',${i})"><div class="day-head-left"><i class="ti ti-chevron-down day-chev ${open?'open':''}"></i><span class="day-dot" style="background:${net>=0?'var(--g)':'var(--r)'}"></span><span class="day-date">${weekdayLabel(g.date)}</span></div><div class="day-sum">${bits.join(' · ')}</div></button><div class="day-body ${open?'open':''}">${g.items.map(txnRow).join('')}</div></div>`;
+    return `<div class="day-group" data-day-scope="${scope}" data-day-idx="${i}"><button type="button" class="day-head" onclick="toggleDayGroup('${scope}',${i})"><div class="day-head-left"><i class="ti ti-chevron-down day-chev ${open?'open':''}"></i><span class="day-dot" style="background:${net>=0?'var(--g)':'var(--r)'}"></span><span class="day-date">${weekdayLabel(g.date)}</span></div><div class="day-sum">${bits.join(' · ')}</div></button><div class="day-body ${open?'open':''}">${g.items.map(tx=>txnRow(tx,scope==='txn')).join('')}</div></div>`;
   }).join('');
 }
 function txTouchesAcct(tx,acctId){
@@ -5411,7 +5621,14 @@ function rpDetailHTML(p){
   const canManage=!p.isGroupSplit,active=rpIsActive(p)&&(!p.reservedHKD||p.amtHKD>p.reservedHKD+0.004),isPay=p.dir==='p',payments=rpSettlementTxns(p).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   const visibilityAction=(!p.settled&&!p.dead&&(!p.reservedHKD||p.amtHKD>p.reservedHKD+0.004))||p.excluded===true?`<button class="rp-detail-action" type="button" onclick="toggleARExcluded(${inlineJsString(p.id)})"><i class="ti ti-eye${p.excluded===true?'':'-off'}"></i>${p.excluded===true?tt('恢復計入','Include again'):tt('暫不計入','Hide from totals')}</button>`:'';
   const actions=visibilityAction+(canManage?`${active?`<button class="rp-detail-action collect" type="button" onclick="openSettleGroup(${inlineJsString(p.id)})"><i class="ti ti-cash"></i>${t(isPay?'rppay':'rpcollect')}</button>`:''}${!p.dead?`<button class="rp-detail-action" type="button" onclick="editAR(${inlineJsString(p.id)})"><i class="ti ti-pencil"></i>${t('editrecord')}</button>`:''}<button class="rp-detail-action delete" type="button" onclick="deleteAR(${inlineJsString(p.id)})"><i class="ti ti-trash"></i>${t('deleterecord')}</button>`:'');
-  const history=payments.length?`<div class="rp-payment-list">${payments.map(tx=>`<div class="rp-payment-row"><span>${escapeHtml(t(isPay?'rppaymentout':'rppayment'))} · ${escapeHtml(tx.date||'')} · ${escapeHtml(tx.cur||p.cur||'HKD')} ${escapeHtml(Math.abs(Number(tx.amount)||0).toLocaleString())}${tx.acctLabel?' · '+escapeHtml(tx.acctLabel):''}</span><button type="button" onclick="editRPSettlement(${inlineJsString(tx.id)})" aria-label="${escapeHtml(t('editpayment'))}" title="${escapeHtml(t('editpayment'))}"><i class="ti ti-pencil"></i></button><button class="rp-payment-delete" type="button" onclick="deleteRPSettlement(${inlineJsString(tx.id)})" aria-label="${escapeHtml(t('deletepayment'))}" title="${escapeHtml(t('deletepayment'))}"><i class="ti ti-trash"></i></button></div>`).join('')}</div>`:'';
+  const editLabel=escapeHtml(t(isPay?'editrepayment':'editpayment')),undoLabel=escapeHtml(t(isPay?'deleterepayment':'deletepayment'));
+  const history=payments.length?`<div class="rp-payment-list">${payments.map(tx=>{
+    // Settlement amounts are in the original currency. Mask in the markup too, not only with a visual blur.
+    const paid=S.privacy?'••••':escapeHtml(Math.abs(Number(tx.amount)||0).toLocaleString());
+    return `<div class="rp-payment-row"><span>${escapeHtml(t(isPay?'rppaymentout':'rppayment'))} · ${escapeHtml(tx.date||'')} · ${escapeHtml(tx.cur||p.cur||'HKD')} ${paid}${tx.acctLabel?' · '+escapeHtml(tx.acctLabel):''}</span>
+      <button type="button" onclick="editRPSettlement(${inlineJsString(tx.id)})" aria-label="${editLabel}" title="${editLabel}"><i class="ti ti-pencil"></i></button>
+      <button class="rp-payment-delete" type="button" onclick="deleteRPSettlement(${inlineJsString(tx.id)})" aria-label="${undoLabel}" title="${undoLabel}"><i class="ti ti-trash"></i></button></div>`;
+  }).join('')}</div>`:'';
   return `<div class="rp-detail-row"><span class="rp-detail-text">${escapeHtml(rpDetailText(p))}</span>${actions?`<div class="rp-detail-actions">${actions}</div>`:''}${history}</div>`;
 }
 function enhanceARRecordEditing(groups){
@@ -6042,7 +6259,7 @@ function renderPnlCalendar(){
   const {y,m}=_pnlCalMonth,all=pnlCalendarEvents(),title=document.getElementById('pnl-cal-title'),detail=document.getElementById('pnl-cal-detail'),summary=document.getElementById('pnl-cal-summary');
   document.getElementById('pnl-cal-mode-month').classList.toggle('active',_pnlCalMode==='month');document.getElementById('pnl-cal-mode-year').classList.toggle('active',_pnlCalMode==='year');grid.classList.toggle('year',_pnlCalMode==='year');
   const label=document.getElementById('pnl-cal-label');if(label)label.textContent=tt('損益日曆','P&L calendar');const hint=document.getElementById('pnl-cal-hint');if(hint)hint.textContent=tt('股票按美股收市日；紅綠顯示損益，金色代表估算或實際追蹤分界','Stocks use the US market close date; red/green show P&L and gold marks estimates or the live-tracking boundary');
-  const currencyLabel=document.getElementById('pnl-currency-label'),currencyBtn=document.getElementById('pnl-currency-btn'),displayCurrency=S.dispCur||'HKD';if(currencyLabel)currencyLabel.textContent=displayCurrency;if(currencyBtn){const currencyHint=tt('快速切換顯示貨幣','Quick switch display currency')+' · '+displayCurrency;currencyBtn.title=currencyHint;currencyBtn.setAttribute('aria-label',currencyHint);}const filterLabel=document.getElementById('pnl-filter-label');if(filterLabel)filterLabel.textContent=tt('資產篩選','Asset filter');const filterHint=document.getElementById('pnl-filter-hint');if(filterHint)filterHint.textContent=tt('套用到上方損益、ROI、市值、現金、已投入及資產分佈圖；日曆及下面記錄使用各自範圍。','Applies to the overview P&L, ROI, value, cash, deployed capital and allocation map. The calendar and records below keep their own scope.');const calendarFilterHint=document.getElementById('pnl-cal-filter-hint');if(calendarFilterHint)calendarFilterHint.textContent=tt('只會套用到呢張損益日曆。','Only applies to this P&L calendar.');
+  const currencyLabel=document.getElementById('pnl-currency-label'),currencyBtn=document.getElementById('pnl-currency-btn'),displayCurrency=S.dispCur||'HKD';if(currencyLabel)currencyLabel.textContent=displayCurrency;if(currencyBtn){const currencyHint=tt('快速切換顯示貨幣','Quick switch display currency')+' · '+displayCurrency;currencyBtn.title=currencyHint;currencyBtn.setAttribute('aria-label',currencyHint);}const filterLabel=document.getElementById('pnl-filter-label');if(filterLabel)filterLabel.textContent=tt('資產篩選','Asset filter');const filterHint=document.getElementById('pnl-filter-hint');if(filterHint)filterHint.textContent=tt('篩選會更新損益、ROI、市值、現金、已投入及資產分佈圖。日曆同記錄會保留各自嘅篩選。','Filters update P&L, ROI, value, cash, deployed capital and the allocation map. The calendar and records keep their own filters.');const calendarFilterHint=document.getElementById('pnl-cal-filter-hint');if(calendarFilterHint)calendarFilterHint.textContent=tt('只會套用到呢張損益日曆。','Only applies to this P&L calendar.');
   if(_pnlCalMode==='year'){
     if(title)title.textContent=String(y);const months=Array.from({length:12},()=>[]);all.forEach(e=>{const d=parseDateOnly(e.date);if(!Number.isNaN(d.getTime())&&d.getFullYear()===y)months[d.getMonth()].push(e);});const names=S.lang==='en'?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:Array.from({length:12},(_,i)=>(i+1)+'月');
     grid.innerHTML=months.map((rows,i)=>{const v=rows.reduce((n,e)=>n+pnlEventDisplayValue(e),0),has=Math.abs(v)>0.004,estimated=rows.some(e=>e.estimated||e.boundary),sel=_pnlCalSelected===i?' sel':'',full=names[i]+' '+(v>=0?'+':'−')+pnlDisplayAmount(v);return `<button type="button" class="pnl-cal-month${has?(v>=0?' pos':' neg'):''}${sel}${estimated?' estimated':''}" onclick="togglePnlCalendarMonth(${i})" aria-label="${escapeHtml(full)}"><strong>${names[i]}</strong>${has?`<span class="amt" style="color:${v>=0?'var(--g3)':'var(--r3)'}">${escapeHtml(pnlCalendarBlockAmount(v))}</span>`:'<span class="amt" style="color:var(--ink3)">—</span>'}${estimated?'<span class="pnl-quality" style="margin-top:6px">◆</span>':''}</button>`;}).join('');
@@ -6560,7 +6777,11 @@ function setDispCur(c){S.dispCur=c;saveS();renderHome();if(S.activeTab==='gamble
 function applyPrivacy(){
   document.body.classList.toggle('privacy',!!S.privacy);
   const b=document.getElementById('privacy-btn');
-  if(b)b.innerHTML=`<i class="ti ti-${S.privacy?'eye-off':'eye'}"></i>`;
+  if(b){
+    b.setAttribute('aria-pressed',String(!!S.privacy));
+    b.setAttribute('aria-label',tt('隱藏金額','Hide amounts'));
+    b.innerHTML=`<i class="ti ti-${S.privacy?'eye-off':'eye'}" aria-hidden="true"></i>`;
+  }
 }
 function togglePrivacy(){S.privacy=!S.privacy;saveS();applyPrivacy();refreshAllViews();}
 // ── DAILY BALANCE CALENDAR ──
@@ -6996,9 +7217,7 @@ function saveImageIcon(restore){
 }
 
 function renderAcctMgr(){
-  const el=document.getElementById('acct-mgr');if(!el)return;document.getElementById('wallet-icon-match-btn').textContent=tt('按戶口名稱配圖','Match account icons');
-  document.getElementById('category-icon-match-btn').textContent=tt('按分類名稱配圖','Match category icons');
-  document.querySelectorAll('[data-holding-icon-match]').forEach(el=>el.textContent=el.id==='pnl-holding-icon-match-btn'?tt('配圖','Icons'):tt('按持倉名稱配圖','Match holding icons'));
+  const el=document.getElementById('acct-mgr');if(!el)return;
   el.innerHTML=(S.accounts||[]).map(a=>{
     const opts=ACCT_KINDS.map(k=>`<option value="${k}"${(a.kind||'other')===k?' selected':''}>${kindLabel(k)}</option>`).join('');
     const secondOpts=ACCT_SECONDARY_KINDS.map(k=>`<option value="${k}"${(a.secondaryKind||'none')===k?' selected':''}>${secondaryKindLabel(k)}</option>`).join('');
@@ -8010,6 +8229,7 @@ window.addEventListener('storage',event=>{
   const store=window._profileStore;
   if(store?.state===S&&(!event.key||event.key===store.key||event.key==='fos_profiles')&&!store.current())store.conflict();
 });
+installRpDraftGuards();
 installMotionFeedback();installNavSwipe();installPageSwipe();loadS();applyTheme();applyPrivacy();applyI18n();checkAutopay();checkAutoincome();checkDebts();renderHome();updateFab();renderProfileChip();notifySchedule('open');updateNavIsland(document.querySelector('.bottom-nav .tab-btn.active'));
 // Show the last-known update time if we have one, then auto-refresh only if a day has passed.
 if(S.fx?.quoteRefresh)priceRefreshLabel();
@@ -8252,8 +8472,7 @@ if(typeof initCloudUi==='function')initCloudUi();
     if(e.button!=null&&e.button!==0)return;
     const p=point(e);if(p.x==null||p.y==null)return;
     const r=f.getBoundingClientRect();dragging=true;moved=false;activeId=p.id;startX=p.x;startY=p.y;dx=p.x-r.left;dy=p.y-r.top;
-    f.classList.remove('scrolling','drag-ready');f.classList.add('dragging','pinned');
-    f.style.left=r.left+'px';f.style.top=r.top+'px';
+    f.classList.remove('scrolling','drag-ready');
     try{if(e.pointerId!=null&&f.setPointerCapture)f.setPointerCapture(e.pointerId);}catch(_e){}
     // Keep a plain tap as a real click so the inline fabAction handler opens
     // the transaction modal on iOS. The move handler prevents default only
@@ -8262,7 +8481,11 @@ if(typeof initCloudUi==='function')initCloudUi();
   function move(e){
     if(!dragging)return;
     const p=point(e);if(p.x==null||p.y==null)return;
-    const dist=Math.hypot(p.x-startX,p.y-startY);if(dist>6)moved=true;
+    if(!moved){
+      if(Math.hypot(p.x-startX,p.y-startY)<=6)return;
+      moved=true;
+      f.classList.add('dragging','pinned');
+    }
     const b=bounds();
     f.style.left=clamp(p.x-dx,b.leftMin,b.rightMax)+'px';
     f.style.top=clamp(p.y-dy,b.topMin,b.bottomMax)+'px';

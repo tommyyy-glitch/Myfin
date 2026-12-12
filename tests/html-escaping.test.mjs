@@ -22,6 +22,7 @@ const code=[
   declaration('linkedRPFlow'),
   declaration('txnRow'),
   `
+    const S={privacy:false};
     const CUR_SYM={HKD:'HK$'};
     const CB={};
     function t(k){return k;}

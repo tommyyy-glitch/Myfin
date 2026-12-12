@@ -13,7 +13,9 @@ try{for(const width of [360,1280]){
   assert.deepEqual(await state(),{cash:900,balance:910,paid:100,interest:10});
   await page.locator('.bottom-nav .tab-btn').nth(1).click();
   const selector='button[onclick='+JSON.stringify('deleteTxn('+JSON.stringify(id)+')')+']';
-  const clickDelete=async()=>{const group=page.locator('#txn-list .day-group').filter({has:page.locator(selector)});if(!await group.locator('.day-body').evaluate(el=>el.classList.contains('open')))await group.locator('.day-head').click();await group.locator(selector).click();};
+  const clickDelete=async()=>{const group=page.locator('#txn-list .day-group').filter({has:page.locator(selector)});if(!await group.locator('.day-body').evaluate(el=>el.classList.contains('open')))await group.locator('.day-head').click();const record=group.locator('details.txn-record').filter({has:page.locator(selector)});
+    if(!await record.evaluate(el=>el.open))await record.locator('summary').click();
+    await record.locator(selector).click();};
   await clickDelete();assert.deepEqual(await state(),{cash:1000,balance:1010,paid:0,interest:10});
   await page.locator('#undo-toast button').click();assert.deepEqual(await state(),{cash:900,balance:910,paid:100,interest:10});
   await page.reload();await page.waitForFunction(()=>typeof _refreshing!=='undefined'&&!_refreshing);assert.deepEqual(await state(),{cash:900,balance:910,paid:100,interest:10});await page.locator('.bottom-nav .tab-btn').nth(1).click();

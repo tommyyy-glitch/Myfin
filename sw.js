@@ -1,7 +1,7 @@
 // Myfin offline cache — pure client-side, no server involved.
 // Network-first for the app shell (so updates land immediately when online),
 // cache fallback when offline. The local spreadsheet library is precached; CDN icon fonts are cache-first.
-const CACHE='myfin-v69';
+const CACHE='myfin-v70';
 const SHELL=[
   './','./index.html','./cloud-auth.js','./cloud-ui.js','./browser-chrome.js',
   './assets/vendor/xlsx-0.20.3.full.min.js'
