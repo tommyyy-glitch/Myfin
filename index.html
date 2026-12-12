@@ -1154,6 +1154,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
             <span><span data-i="holdings"></span>: <strong id="loan-ct" style="color:var(--ink)">0</strong></span>
           </div>
         </div>
+        <div class="glass-card" id="loan-yield-summary" style="padding:14px;margin-bottom:4px" aria-live="polite"></div>
         <div class="glass-card" id="loan-list" style="margin-bottom:16px"></div>
       </div>
     </div>
@@ -2079,6 +2080,11 @@ body:has(#s-home.active) #global-fab{display:none!important;}
   </div>
   <div class="msub" style="padding:0 18px 8px;line-height:1.5" data-i="loanhint"></div>
   <div class="msub" id="loan-estimate-hint" hidden style="padding:0 18px 10px;line-height:1.6"></div>
+  <div class="fsec" id="loan-yield-settings" hidden>
+    <div class="frow"><span class="flbl" id="loan-yield-settings-label"></span><select class="fval" id="loan-yield-state" onchange="syncLoanYieldStatusForm()"></select></div>
+    <div class="frow" id="loan-yield-date-row" style="display:none"><span class="flbl" id="loan-yield-date-label"></span><input class="fval" type="date" id="loan-yield-date"></div>
+    <div class="msub" id="loan-yield-settings-hint" style="line-height:1.6;padding:6px 0"></div>
+  </div>
   <button class="sbtn" onclick="savePrivateLoan()" data-i="save"></button>
 </div></div>
 
@@ -2560,7 +2566,7 @@ function loanExpectedInterest(l){
   if(loanInterestMode(l)==='fixed')return loanEstimateTerms(l).amountHKD;
   return loanAccruedTotal({...l,annualRate:loanEstimateTerms(l).annualRate},l&&l.dueDate||today());
 }
-function loanAccruedTotal(l,through){if(!l)return 0;let end=parseDateOnly(through||today()),start=parseDateOnly(l.startDate||today());if(end<=start)return 0;if(loanInterestMode(l)==='fixed'){const fixed=Math.max(0,Number(l.fixedInterestHKD)||0);if(!fixed||!l.dueDate)return 0;const due=parseDateOnly(l.dueDate);if(due<=start)return 0;return end>=due?fixed:0;}const rate=Math.max(0,Number(l.annualRate)||0)/100;if(!rate)return 0;if(l.dueDate){const due=parseDateOnly(l.dueDate);if(due<end)end=due;}if(end<=start)return 0;let bal=Number(l.principalHKD)||0,last=start,total=0;const pays=loanPayments(l).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));pays.forEach(p=>{const d=parseDateOnly(p.date||today());if(d<start||d>end)return;const days=Math.max(0,(dateOnly(d)-dateOnly(last))/86400000);total+=bal*rate*days/365;bal=Math.max(0,bal-loanPaymentBasis(l,p));last=d;});const tail=Math.max(0,(dateOnly(end)-dateOnly(last))/86400000);total+=bal*rate*tail/365;return Math.max(0,total);}
+function loanAccruedTotal(l,through){if(!l)return 0;let end=parseDateOnly(through||today()),start=parseDateOnly(l.startDate||today());if(!Number.isFinite(end.getTime())||!Number.isFinite(start.getTime())||end<=start)return 0;if(loanInterestMode(l)==='fixed'){const fixed=Math.max(0,Number(l.fixedInterestHKD)||0);if(!fixed||!l.dueDate)return 0;const due=parseDateOnly(l.dueDate);if(due<=start)return 0;return end>=due?fixed:0;}const rate=Math.max(0,Number(l.annualRate)||0)/100;if(!rate)return 0;if(l.dueDate){const due=parseDateOnly(l.dueDate);if(due<end)end=due;}if(end<=start)return 0;let bal=Number(l.principalHKD)||0,last=start,total=0;const pays=loanPayments(l).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));pays.forEach(p=>{const d=parseDateOnly(p.date||today());if(d<start||d>end)return;const days=Math.max(0,(dateOnly(d)-dateOnly(last))/86400000);total+=bal*rate*days/365;bal=Math.max(0,bal-loanPaymentBasis(l,p));last=d;});const tail=Math.max(0,(dateOnly(end)-dateOnly(last))/86400000);total+=bal*rate*tail/365;return Math.max(0,total);}
 function loanInterestWaived(l){
   const w=l?.interestWaiver;
   if(!w||!/^\d{4}-\d{2}-\d{2}$/.test(w.date||'')||!recordEffective(w.date)||
@@ -2840,6 +2846,21 @@ function syncLoanInterestMode(){
   hint.textContent=tt('估算只用於預計還款；應計利息及完成狀態按原合約計算。超出估算嘅實收利息會獨立顯示，本金按實際還款計算。','The forecast estimates repayment. Accrual and completion follow the original contract. Interest received above the estimate is shown separately. Principal reflects actual repayments.');
 }
 function syncLoanDates(){const start=document.getElementById('loan-start'),due=document.getElementById('loan-due');if(!start||!due)return;due.disabled=false;due.readOnly=false;if(start.value){const d=parseDateOnly(start.value);d.setDate(d.getDate()+1);due.min=_dstr(d);}else due.removeAttribute('min');}
+function loanYieldDay(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return null;
+  const ms=Date.parse(value+'T00:00:00Z');return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value?ms/86400000:null;
+}
+function loanYieldState(l){
+  const y=l&&l.yieldStatus;
+  if(y&&['included','cancelled','bad_debt'].includes(y.state))return {state:y.state,date:String(y.date||'')};
+  if(l&&(l.dead===true||['dead','bad_debt','written_off'].includes(l.status)))return {state:'bad_debt',date:String(l.deadDate||l.writtenOffDate||'')};
+  if(l&&(l.cancelled===true||l.status==='cancelled'))return {state:'cancelled',date:String(l.cancelledDate||'')};
+  return {state:'included',date:''};
+}
+function syncLoanYieldStatusForm(){
+  const state=document.getElementById('loan-yield-state'),row=document.getElementById('loan-yield-date-row');
+  if(row)row.style.display=state&&state.value==='bad_debt'?'flex':'none';
+}
 function loanHistoryFieldsMatch(l){
   const val=id=>String(document.getElementById(id)?.value||'');
   const principal=val('loan-principal-in'),raw=l.principal;
@@ -2848,9 +2869,23 @@ function loanHistoryFieldsMatch(l){
 }
 function syncLoanEditContext(l){
   document.getElementById('loan-modal-title').textContent=l?tt('編輯私人借款','Edit private loan'):t('addloan');
-  const paid=!!l&&loanPayments(l).length>0;
+  const paid=!!l&&loanPayments(l).length>0,state=loanYieldState(l);
   ['loan-principal-in','loan-start','loan-due'].forEach(id=>{const el=document.getElementById(id);if(el)el.readOnly=paid;});
   ['loan-cur','loan-interest-mode','loan-acct'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=paid;});
+  const wrap=document.getElementById('loan-yield-settings');if(wrap)wrap.hidden=!l;
+  const select=document.getElementById('loan-yield-state');if(select){select.innerHTML=[['included',tt('計入年化統計','Include in annualized yield')],['cancelled',tt('取消此筆統計（不算損失）','Cancel this statistical entry (no loss)')],['bad_debt',tt('壞帳／死錢（未回本金計損失）','Bad debt (unreturned principal is a loss)')]].map(([v,label])=>`<option value="${v}">${label}</option>`).join('');select.value=state.state;}
+  const date=document.getElementById('loan-yield-date');if(date){date.value=state.date;date.max=today();if(l&&loanYieldDay(l.startDate)!==null)date.min=l.startDate;else date.removeAttribute('min');}
+  const label=document.getElementById('loan-yield-settings-label');if(label)label.textContent=tt('收益率統計狀態','Yield statistics status');
+  const dateLabel=document.getElementById('loan-yield-date-label');if(dateLabel)dateLabel.textContent=tt('壞帳確認日期','Bad-debt recognition date');
+  const statusHint=document.getElementById('loan-yield-settings-hint');if(statusHint)statusHint.textContent=tt('只影響新增的實收收益率統計；取消不是付款或損失。壞帳按未回本金計統計損失，可恢復，日後實收還款會減少損失。不改動原帳目或交易。','Only changes the received-yield statistic. Cancellation is neither payment nor loss. Bad debt counts unreturned principal as a statistical loss; restoring or later recovery updates it. Ledger entries stay unchanged.');
+  syncLoanYieldStatusForm();
+}
+function loanStatusChanges(l,startDate){
+  const oldState=loanYieldState(l),control=document.getElementById('loan-yield-state'),state=control&&control.value||oldState.state,date=state==='bad_debt'?String(document.getElementById('loan-yield-date')?.value||''):'';
+  const changedState=state!==oldState.state||(state==='bad_debt'&&date!==oldState.date);
+  if(!['included','cancelled','bad_debt'].includes(state)){showToast(tt('統計狀態無效。','Invalid statistics status.'),1);return null;}
+  if((changedState||startDate!==l.startDate)&&state==='bad_debt'&&(loanYieldDay(date)===null||loanYieldDay(date)>loanYieldDay(today())||(loanYieldDay(startDate)!==null&&loanYieldDay(date)<loanYieldDay(startDate)))){showToast(tt('請填寫借出日至今天之間的壞帳確認日期。','Enter a bad-debt date between the loan start and today.'),1);return null;}
+  return changedState?{yieldStatus:{state,date}}:{};
 }
 function loanEstimateChanges(l){
   const terms=loanEstimateTerms(l),mode=loanInterestMode(l),input=document.getElementById(mode==='fixed'?'loan-fixed-interest':'loan-rate'),raw=String(input&&input.value||'').trim(),value=raw===''?NaN:Number(raw);
@@ -2861,11 +2896,11 @@ function loanEstimateChanges(l){
   return changed?{interestEstimate:estimate}:{};
 }
 function saveLoanForecast(l){
-  const estimate=loanEstimateChanges(l);
-  if(!estimate)return false;
+  const estimate=loanEstimateChanges(l),status=loanStatusChanges(l,l.startDate);
+  if(!estimate||!status)return false;
   const borrower=String(document.getElementById('loan-borrower')?.value||'').trim(),notes=String(document.getElementById('loan-notes')?.value||'').trim();
   if(l.borrower&&!borrower){showToast(tt('借款人不能留空。','Borrower cannot be blank.'),1);return false;}
-  const changes={...estimate};
+  const changes={...estimate,...status};
   const friendsBefore=S.friends;
   if(borrower!==String(l.borrower||'')){
     changes.borrower=borrower;
@@ -2886,6 +2921,58 @@ function saveLoanForecast(l){
   }
   closeM('m-loan');renderGamble();renderHome();refreshWallet();return true;
 }
+// Simple received-return annualization, weighted by actual HKD principal-days.
+// Forecasts never enter this calculation and it never writes ledger data.
+function loanYieldPerformance(l,through){
+  through=through||today();const state=loanYieldState(l),start=loanYieldDay(l&&l.startDate),end=loanYieldDay(through);
+  const omit=reason=>({counted:false,reason,state:state.state,rate:null,capitalDays:0,interest:0,fx:0,loss:0,gain:0});
+  if(state.state==='cancelled')return omit('cancelled');
+  const principal=Number(l&&l.principalHKD);if(!Number.isFinite(principal)||principal<=0)return omit('principal');
+  if(start===null||end===null)return omit('dates');if(start>end)return omit('scheduled');
+  // Legacy ledgers may use settled HKD as principal. Yield needs the original
+  // currency amounts to distinguish returned capital from realized FX.
+  const foreign=!!l.cur&&l.cur!=='HKD';
+  if(foreign&&!loanBasisRate(l))return omit('fx_basis');
+  let capitalEnd=end;
+  if(state.state==='bad_debt'){const dead=loanYieldDay(state.date);if(dead===null||dead<start||dead>end)return omit('bad_date');capitalEnd=dead;}
+  const rows=[];
+  for(const p of loanPayments(l)){
+    const date=loanYieldDay(p.date);if(date===null||date<start)return omit('dates');if(date>end)continue;
+    if((Number(p.principal)>0&&(p.principalHKD==null||p.principalHKD===''))||(Number(p.interest)>0&&(p.interestHKD==null||p.interestHKD==='')))return omit('cash');
+    const basis=loanPaymentBasis(l,p),cash=Number(p.principalHKD||0),interest=Number(p.interestHKD||0);
+    if(![basis,cash,interest].every(n=>Number.isFinite(n)&&n>=0))return omit('cash');
+    if(foreign){
+      const native=Number(p.principal??0);
+      if(!Number.isFinite(native)||native<0||(native>0)!==(cash>0))return omit('fx_basis');
+    }
+    rows.push({date,basis,cash,interest});
+  }
+  rows.sort((a,b)=>a.date-b.date);
+  let returned=0,interest=0,fx=0,capitalDays=0,remaining=principal,last=start;
+  for(const p of rows){
+    returned+=p.basis;if(returned>principal+0.005)return omit('overpaid');
+    interest+=p.interest;fx+=p.cash-p.basis;
+    if(p.date<=capitalEnd){capitalDays+=remaining*Math.max(0,p.date-last);remaining=Math.max(0,remaining-p.basis);last=p.date;}
+  }
+  capitalDays+=remaining*Math.max(0,capitalEnd-last);
+  const loss=state.state==='bad_debt'?Math.max(0,principal-returned):0,gain=interest+fx-loss;
+  return {counted:true,reason:capitalDays>0?'':'zero_days',state:state.state,rate:capitalDays>0?gain*36500/capitalDays:null,capitalDays,interest,fx,loss,gain};
+}
+function privateLoanYieldStats(through){
+  const rows=(S.privateLoans||[]).map(l=>({loan:l,...loanYieldPerformance(l,through)})),included=rows.filter(r=>r.counted);
+  const total={rows,count:included.length,zeroDays:included.filter(r=>r.capitalDays===0).length,cancelled:rows.filter(r=>r.reason==='cancelled').length,omitted:rows.filter(r=>!r.counted&&r.reason!=='cancelled').length,capitalDays:0,interest:0,fx:0,loss:0,gain:0};
+  included.forEach(r=>['capitalDays','interest','fx','loss','gain'].forEach(k=>total[k]+=r[k]));
+  total.rate=total.capitalDays>0?total.gain*36500/total.capitalDays:null;return total;
+}
+function loanYieldPercent(rate){return S.privacy?'••••':rate===null?'—':(rate>0?'+':'')+rate.toFixed(1)+'%';}
+function loanYieldReason(reason){
+  const labels={cancelled:['此筆統計已取消；不算損失','Statistical entry cancelled; no loss assumed'],principal:['缺少原始港幣本金，未納入年化','Missing historical HKD principal; not annualized'],dates:['日期不完整或無效，未納入年化','Missing or invalid dates; not annualized'],scheduled:['尚未借出，未納入年化','Not yet funded; not annualized'],bad_date:['缺少有效壞帳確認日期，未納入年化','Missing valid bad-debt date; not annualized'],cash:['缺少實收換算或金額無效，未納入年化','Missing converted cash receipt or invalid amount; not annualized'],fx_basis:['缺少有效的原幣本金或還本金額，未納入年化','Missing or invalid original-currency principal or repayment amount. Excluded from yield.'],overpaid:['已還本金與原始成本不符，未納入年化','Principal repayments exceed historical cost; not annualized'],zero_days:['同日收回，沒有持有日數可年化','No positive holding days; cannot annualize']};
+  const pair=labels[reason]||['',''];return tt(pair[0],pair[1]);
+}
+function renderLoanYieldSummary(){
+  const el=document.getElementById('loan-yield-summary');if(!el)return;const st=privateLoanYieldStats();
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:12px;color:var(--ink3)">${tt('年化實收收益率','Annualized received yield')}</span><strong id="loan-yield-rate" style="font-size:20px;color:${st.rate!==null&&st.rate<0?'var(--r3)':'var(--g3)'}">${loanYieldPercent(st.rate)}</strong></div><div class="msub" id="loan-yield-coverage" style="margin-top:5px">${tt('計入 ','Included ')}${st.count}${tt(' 筆；取消統計 ','; cancelled ')}${st.cancelled}${tt(' 筆；資料不足／尚未借出 ','; unavailable or scheduled ')}${st.omitted}${tt(' 筆；其中無持有日數 ','; including zero holding days ')}${st.zeroDays}${tt(' 筆','')}</div><details style="font-size:11px;line-height:1.6;margin-top:7px;color:var(--ink3)"><summary style="cursor:pointer">${tt('計算方式及資料範圍','Calculation and coverage')}</summary><p>${tt('簡單年化＝（實收利息＋已實現本金匯差－明確標記壞帳的未回本金）÷ 本金佔用日數金額 × 365 × 100%。每次收回本金後，只按剩餘本金計日數；還清後停止計日數，已完成項目仍計入。','Simple annualization = (received interest + realized principal FX − unrecovered principal explicitly marked as bad debt) ÷ principal-days × 365 × 100%. Principal-days use the remaining historical HKD principal after each repayment and stop once it is returned. Completed loans remain included.')}</p><p>${tt('資金及時間共同加權，不是逐筆百分比的簡單平均；不計未收利息或估算，也不是複利／XIRR。取消只移出這項統計，不代表付款或壞帳。壞帳從確認日停止計本金日數，日後收回本金會減少損失。','Weighted by both capital and time, not a simple average of percentages. Forecast and unreceived interest are excluded; this is not compound return or XIRR. Cancellation only excludes this statistic. Bad-debt principal-days stop on its recognition date; later principal recovery reduces its loss.')}</p><div>${tt('計入項目實收利息 ','Received interest in included loans ')}${fmt(st.interest)} · ${tt('本金匯差 ','Principal FX ')}${fmt(st.fx)} · ${tt('壞帳統計損失 ','Bad-debt statistical loss ')}${fmt(st.loss)}</div><p>${tt('缺少必要日期或原始換算證據的舊記錄仍完整保留，只暫不納入年化；同日收回不強行假設持有一天，個別年化顯示「—」；已知實收損益仍計入整體分子，整體亦無持有日數時顯示「—」。短期交易的簡單年化可能高於 100% 或低於 −100%。此統計不改動帳目、P&L 看板或交易。','Legacy records lacking dates or conversion evidence are retained and omitted only from this annualized statistic. Same-day returns have no invented holding day and no individual annualized percentage; known cash gains/losses still enter the aggregate numerator, which also has no percentage if total principal-days are zero. Short-period simple annualization may exceed 100% or fall below −100%. This statistic does not change ledger entries, the P&L overview or transactions.')}</p></details>`;
+}
 function openLoanModal(editId){const l=editId?(S.privateLoans||[]).find(x=>String(x.id)===String(editId)):null;document.getElementById('loan-edit-id').value=editId||'';document.getElementById('loan-borrower').value=l?(l.borrower||''):'';document.getElementById('loan-principal-in').value=l?l.principal:'';document.getElementById('loan-interest-mode').value=l?loanInterestMode(l):'rate';document.getElementById('loan-rate').value=l?loanEstimateTerms(l).annualRate:'';document.getElementById('loan-fixed-interest').value=l?loanEstimateTerms(l).amount:'';if(l&&l.cur&&![...document.getElementById('loan-cur').options].some(o=>o.value===l.cur)){const option=document.createElement('option');option.value=l.cur;option.textContent=l.cur;document.getElementById('loan-cur').appendChild(option);}document.getElementById('loan-cur').value=l?(l.cur||'HKD'):(S.dispCur||'HKD');document.getElementById('loan-start').value=l?(l.startDate||''):today();document.getElementById('loan-due').value=l?(l.dueDate||''):'';document.getElementById('loan-notes').value=l?(l.notes||''):'';fillNormalAcctSelect('loan-acct',l?l.acctId:(normalLoanAccts()[0]||{}).id);if(l&&!normalLoanAccts().some(a=>String(a.id)===String(l.acctId||''))){const option=document.createElement('option');option.value=l.acctId||'';option.textContent=tt('原戶口未連結（保持不變）','Original account unavailable (unchanged)');document.getElementById('loan-acct').appendChild(option);document.getElementById('loan-acct').value=l.acctId||'';}const dl=document.getElementById('loan-friends');if(dl)dl.innerHTML=(S.friends||[]).map(f=>`<option value="${notifyEsc(f.name)}"></option>`).join('');applyI18n();syncLoanInterestMode();syncLoanDates();syncLoanEditContext(l);document.getElementById('m-loan').classList.add('open');}
 function savePrivateLoan(){
   const field=id=>document.getElementById('loan-'+id).value;
@@ -2904,7 +2991,9 @@ function savePrivateLoan(){
   const keepBasis=old&&cur===(old.cur||'HKD')&&interestMode===loanInterestMode(old);
   const estimate=keepBasis?loanEstimateChanges(old):{};
   if(!estimate)return;
-  const rec={borrower,principal,cur,interestMode,startDate,dueDate,acctId,notes,...estimate};
+  const status=old?loanStatusChanges(old,startDate):{};
+  if(!status)return;
+  const rec={borrower,principal,cur,interestMode,startDate,dueDate,acctId,notes,...estimate,...status};
   if(!keepBasis){
     const entered=Number(field(interestMode==='fixed'?'fixed-interest':'rate'));
     if(!Number.isFinite(entered)||entered<0||(interestMode==='fixed'&&entered===0)){showToast(tt('請核對利息金額或利率。','Check the interest amount or rate.'),1);return;}
@@ -2934,8 +3023,24 @@ function savePrivateLoan(){
 }
 function openLoanPayment(id){const l=(S.privateLoans||[]).find(x=>String(x.id)===String(id));if(!l)return;document.getElementById('loan-pay-id').value=l.id;document.getElementById('loan-pay-principal').value='';document.getElementById('loan-pay-interest').value='';document.getElementById('loan-pay-date').value=today();document.getElementById('loan-pay-name').textContent=l.borrower+' · '+tt('未收回 ','Outstanding ')+loanFormatBasis(l,loanOutstandingPrincipal(l));applyI18n();document.getElementById('m-loan-pay').classList.add('open');}
 function saveLoanPayment(){const l=(S.privateLoans||[]).find(x=>String(x.id)===String(document.getElementById('loan-pay-id').value));if(!l)return;const principal=Math.max(0,parseFloat(document.getElementById('loan-pay-principal').value)||0),interest=Math.max(0,parseFloat(document.getElementById('loan-pay-interest').value)||0),date=document.getElementById('loan-pay-date').value||today();if(!Number.isFinite(principal)||!Number.isFinite(interest)||(principal<=0&&interest<=0)){showToast(tt('請輸入還款金額','Enter a repayment amount'),1);return;}const principalHKD=parseFloat(toHKD(principal,l.cur).toFixed(2)),interestHKD=parseFloat(toHKD(interest,l.cur).toFixed(2));if(!Number.isFinite(principalHKD)||!Number.isFinite(interestHKD)||principalHKD<0||interestHKD<0){showToast(tt('換算金額無效，請先核對匯率。','Invalid converted amount; check the exchange rate first.'),1);return;}if(date<(l.startDate||date)){showToast(tt('還款日不可早於借出日','Repayment cannot precede the loan start'),1);return;}if(l.cur&&l.cur!=='HKD'&&!loanBasisRate(l)){showToast(tt('缺少原幣本金或歷史換算資料，請先核對記錄。','Original principal or historical conversion is missing; review the record first.'),1);return;}const remaining=Math.max(0,(Number(l.principalHKD)||0)-loanPayments(l).reduce((sum,p)=>sum+loanPaymentBasis(l,p),0));if(loanPaymentBasis(l,{principal,principalHKD})>remaining+0.005){showToast(tt('收回本金超過未收回本金','Principal returned exceeds outstanding principal'),1);return;}const pay={id:'lp_'+Date.now(),date,principal,interest,principalHKD,interestHKD};const previousPayments=l.payments,previousTxns=S.txns;l.payments=loanPayments(l).concat(pay);S.txns=(S.txns||[]).slice();const ac=getAcct(l.acctId);S.txns.unshift({id:'loan_pay_'+pay.id,type:'loan_move',direction:'in',amount:principal+interest,amtHKD:principalHKD+interestHKD,cur:l.cur,acctId:l.acctId,acctLabel:ac?acctLabel(ac):'',acctIcon:ac?ac.icon:'',note:t('recordpayment')+' · '+l.borrower,date,loanId:l.id,loanPaymentId:pay.id,loanPhase:'payment',principalHKD,interestHKD,oneOff:true});if(saveS()===false){l.payments=previousPayments;S.txns=previousTxns;return;}closeM('m-loan-pay');renderGamble();renderHome();refreshWallet();}
-function deleteLoanPayment(loanId,payId){if(!confirm(t('deltxnq')))return;const l=(S.privateLoans||[]).find(x=>String(x.id)===String(loanId));if(!l)return;l.payments=loanPayments(l).filter(p=>String(p.id)!==String(payId));S.txns=(S.txns||[]).filter(tx=>String(tx.loanPaymentId)!==String(payId));saveS();renderGamble();renderHome();refreshWallet();}
-function deletePrivateLoan(id){if(!confirm(t('deltxnq')))return;S.privateLoans=(S.privateLoans||[]).filter(x=>String(x.id)!==String(id));S.txns=(S.txns||[]).filter(tx=>String(tx.loanId)!==String(id));saveS();renderGamble();renderHome();refreshWallet();}
+function deleteLoanPayment(loanId,payId){
+  if(!confirm(t('deltxnq')))return;
+  const loan=(S.privateLoans||[]).find(l=>String(l.id)===String(loanId));
+  if(!loan||!loanPayments(loan).some(p=>String(p.id)===String(payId)))return;
+  const previousPayments=loan.payments,previousTxns=S.txns;
+  loan.payments=previousPayments.filter(p=>String(p.id)!==String(payId));
+  S.txns=(previousTxns||[]).filter(tx=>!(String(tx.loanPaymentId)===String(payId)&&String(tx.loanId)===String(loanId)));
+  if(saveS()===false){loan.payments=previousPayments;S.txns=previousTxns;return;}
+  renderGamble();renderHome();refreshWallet();
+}
+function deletePrivateLoan(id){
+  if(!confirm(t('deltxnq')))return;
+  const previousLoans=S.privateLoans,previousTxns=S.txns;
+  S.privateLoans=(previousLoans||[]).filter(l=>String(l.id)!==String(id));
+  S.txns=(previousTxns||[]).filter(tx=>String(tx.loanId)!==String(id));
+  if(saveS()===false){S.privateLoans=previousLoans;S.txns=previousTxns;return;}
+  renderGamble();renderHome();refreshWallet();
+}
 function rpIncomeCats(){const incIds=['income','freelance','invest','cashback','other_inc'];const defIds=new Set(DEF_CATS.map(c=>c.id));const customIds=(S.cats||[]).filter(c=>!defIds.has(c.id)).map(c=>c.id);let cats=[...incIds,...customIds].map(id=>(S.cats||[]).find(c=>c.id===id)).filter(Boolean);return mruSort(cats,'catMRU',c=>c.id);}
 function renderARIncomeCats(selectedId){const el=document.getElementById('ar-cat');if(!el)return;const cats=rpIncomeCats();const sel=selectedId||(cats.find(c=>c.id===S.selCat)?.id)||'income';el.innerHTML=cats.map(c=>`<option value="${escapeHtml(c.id)}"${c.id===sel?' selected':''}>${escapeHtml(c.icon)} ${escapeHtml(catLabel(c))}</option>`).join('');}
 function rpSettlementTxns(p){
@@ -5704,9 +5809,9 @@ function setPrivateLoanWaiver(id,close){
   renderGamble();renderHome();refreshWallet();
   showToast(close?tt('已結束債權，保留全部還款記錄。','Loan closed; payment history retained.'):tt('已恢復合約利息。','Contractual interest restored.'));
 }
-function renderPrivateLoans(){const list=document.getElementById('loan-list');if(!list)return;const loans=S.privateLoans||[],st=privateLoanStats();const set=(id,val,cls)=>{const el=document.getElementById(id);if(el){el.textContent=fmt(val);if(cls)el.className=cls;}};set('loan-principal',st.principal,'mval');set('loan-accrued',st.accrued);set('loan-realized',st.realized);set('loan-asset',st.asset);const ct=document.getElementById('loan-ct');if(ct)ct.textContent=st.count;const gp=document.getElementById('g-loan-pnl');if(gp){const boardPnl=privateLoanBoardStats().pnl;gp.textContent=fmt(boardPnl);gp.className='pnl-simple-val '+(boardPnl>=0?'pos':'neg');}
+function renderPrivateLoans(){const list=document.getElementById('loan-list');if(!list)return;renderLoanYieldSummary();const loans=S.privateLoans||[],st=privateLoanStats();const set=(id,val,cls)=>{const el=document.getElementById(id);if(el){el.textContent=fmt(val);if(cls)el.className=cls;}};set('loan-principal',st.principal,'mval');set('loan-accrued',st.accrued);set('loan-realized',st.realized);set('loan-asset',st.asset);const ct=document.getElementById('loan-ct');if(ct)ct.textContent=st.count;const gp=document.getElementById('g-loan-pnl');if(gp){const boardPnl=privateLoanBoardStats().pnl;gp.textContent=fmt(boardPnl);gp.className='pnl-simple-val '+(boardPnl>=0?'pos':'neg');}
   const active=loans.filter(l=>!privateLoanCompleted(l)),completed=loans.filter(privateLoanCompleted);
-  const renderLoan=l=>{const settledInterest=loanInterestSettled(l),excess=Math.max(0,settledInterest-loanExpectedInterest(l));const outstanding=loanOutstandingPrincipal(l),accrued=loanAccruedOutstanding(l),received=loanInterestReceived(l),asset=outstanding+accrued,expected=loanExpectedInterest(l),closed=privateLoanCompleted(l),waived=loanInterestWaived(l),overdue=!closed&&l.dueDate&&parseDateOnly(l.dueDate)<parseDateOnly(today()),status=!recordEffective(l.startDate)?tt('預定','scheduled'):closed?(waived>0?tt('已結束 · 利息已豁免','Closed · interest waived'):tt('已完成','completed')):overdue?tt('已逾期','overdue'):tt('進行中','active'),statusCls=closed?'bg':overdue?'br':'ba',key=friendNameKey(l.borrower),payments=loanPayments(l).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),interestDesc=loanInterestMode(l)==='fixed'?t('fixedinterest')+' '+loanFormatBasis(l,Number(l.fixedInterestHKD)||0,true):Number(l.annualRate||0)+'% / '+tt('年','yr');return `<div style="padding:14px 15px;border-bottom:0.5px solid var(--bdr)"><div style="display:flex;gap:10px;align-items:flex-start">${pnlItemIconButton('loan',l)}<div class="rinfo"><div class="rtitle">${notifyEsc(l.borrower)}</div><div style="margin:3px 0"><span class="badge ${statusCls}">${status}</span> ${rpLabelBadges(key)}</div><div class="rsub">${l.startDate||''}${l.dueDate?' → '+l.dueDate:''} · ${interestDesc}</div>${l.notes?`<div class="rsub" style="margin-top:3px">${notifyEsc(l.notes)}</div>`:''}<div style="margin-top:7px;display:flex;gap:7px;flex-wrap:wrap"><button onclick="openLoanPayment('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid var(--g);border-radius:20px;background:var(--g2);color:var(--g3);cursor:pointer">${t('recordpayment')}</button><button onclick="openLoanModal('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid var(--bdr2);border-radius:20px;background:none;color:var(--ink3);cursor:pointer">${t('editpos')}</button>${loanCanClose(l)?`<button type="button" data-loan-close="${escapeHtml(l.id)}" onclick="setPrivateLoanWaiver(${inlineJsString(l.id)},true)" style="font-size:12px;padding:7px 12px;border:1px solid var(--g);border-radius:20px;background:var(--g2);color:var(--g3);cursor:pointer">${tt('結束債權','Close loan')}</button>`:''}${l.interestWaiver?`<button type="button" data-loan-reopen="${escapeHtml(l.id)}" onclick="setPrivateLoanWaiver(${inlineJsString(l.id)},false)" style="font-size:12px;padding:7px 12px;border:1px solid var(--bdr2);border-radius:20px;background:none;color:var(--ink3);cursor:pointer">${tt('恢復未收利息','Restore unpaid interest')}</button>`:''}<button onclick="deletePrivateLoan('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid rgba(216,90,48,.3);border-radius:20px;background:none;color:var(--r3);cursor:pointer">${t('deletepos')}</button></div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:14px;font-weight:800">${fmt(asset)}</div><div class="rsub">${t('principal')} ${loanFormatBasis(l,outstanding)}</div><div style="font-size:11px;color:var(--g3)">${t('accruedinterest')} ${loanFormatBasis(l,accrued,true)}</div></div></div><div style="margin-top:9px;padding:9px 10px;border-radius:11px;background:var(--bg2);font-size:11px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap"><span>${tt('到期預計利息','Expected interest')}: <strong style="color:var(--ink)">${loanFormatBasis(l,expected,true)}</strong></span><span>${t('receivedinterest')}: <strong style="color:var(--g3)">${fmt(received)}</strong></span><span>${tt('預計尚欠（本金＋利息）','Estimated remaining (principal + interest)')}: <strong>${fmt(closed&&l.interestWaiver?0:outstanding+Math.max(0,expected-settledInterest-waived))}</strong></span>${waived>0?`<span>${tt('已豁免未收利息','Unreceived interest waived')}: <strong>${loanFormatBasis(l,waived,true)}</strong> · ${escapeHtml(l.interestWaiver.date)}</span>`:''}${excess>0.005?`<span>${tt('已收利息超出估算','Received interest above estimate')}: ${loanFormatBasis(l,excess,true)}</span>`:''}</div>${loanBasisRate(l)?`<div class="rsub" style="margin-top:6px">${tt('本金匯兌損益（已實現）','Realized principal FX')}: ${fmt(loanPrincipalFx(l))} · ${tt('帳面本金按歷史成本；不含未實現匯兌','Principal at historical cost; unrealized FX excluded')}</div>`:''}${payments.length?`<div style="margin-top:8px">${payments.map(p=>`<div style="display:flex;align-items:center;gap:7px;padding:6px 2px;font-size:11px;color:var(--ink3)"><span style="flex:1">${p.date} · ${!recordEffective(p.date)?tt('預定還款（未入帳）','Scheduled repayment (not posted)')+' · ':''}${t('principalreturn')} ${loanFormatBasis(l,loanPaymentBasis(l,p))} · ${t('interestreceived')} ${loanFormatBasis(l,loanPaymentBasis(l,p,'interest'),true)}</span><button onclick="deleteLoanPayment('${l.id}','${p.id}')" aria-label="${t('deletepos')}" style="border:none;background:none;color:var(--r3);font-size:15px;padding:5px;cursor:pointer"><i class="ti ti-trash"></i></button></div>`).join('')}</div>`:''}</div>`;};
+  const renderLoan=l=>{const yieldRow=loanYieldPerformance(l),settledInterest=loanInterestSettled(l),excess=Math.max(0,settledInterest-loanExpectedInterest(l));const outstanding=loanOutstandingPrincipal(l),accrued=loanAccruedOutstanding(l),received=loanInterestReceived(l),asset=outstanding+accrued,expected=loanExpectedInterest(l),closed=privateLoanCompleted(l),waived=loanInterestWaived(l),overdue=!closed&&l.dueDate&&parseDateOnly(l.dueDate)<parseDateOnly(today()),status=!recordEffective(l.startDate)?tt('預定','scheduled'):closed?(waived>0?tt('已結束 · 利息已豁免','Closed · interest waived'):tt('已完成','completed')):overdue?tt('已逾期','overdue'):tt('進行中','active'),statusCls=closed?'bg':overdue?'br':'ba',key=friendNameKey(l.borrower),payments=loanPayments(l).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),interestDesc=loanInterestMode(l)==='fixed'?t('fixedinterest')+' '+loanFormatBasis(l,Number(l.fixedInterestHKD)||0,true):Number(l.annualRate||0)+'% / '+tt('年','yr');return `<div style="padding:14px 15px;border-bottom:0.5px solid var(--bdr)"><div style="display:flex;gap:10px;align-items:flex-start">${pnlItemIconButton('loan',l)}<div class="rinfo"><div class="rtitle">${notifyEsc(l.borrower)}</div><div style="margin:3px 0"><span class="badge ${statusCls}">${status}</span> ${rpLabelBadges(key)}</div><div class="rsub">${l.startDate||''}${l.dueDate?' → '+l.dueDate:''} · ${interestDesc}</div>${l.notes?`<div class="rsub" style="margin-top:3px">${notifyEsc(l.notes)}</div>`:''}<div style="margin-top:7px;display:flex;gap:7px;flex-wrap:wrap"><button onclick="openLoanPayment('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid var(--g);border-radius:20px;background:var(--g2);color:var(--g3);cursor:pointer">${t('recordpayment')}</button><button onclick="openLoanModal('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid var(--bdr2);border-radius:20px;background:none;color:var(--ink3);cursor:pointer">${t('editpos')}</button>${loanCanClose(l)?`<button type="button" data-loan-close="${escapeHtml(l.id)}" onclick="setPrivateLoanWaiver(${inlineJsString(l.id)},true)" style="font-size:12px;padding:7px 12px;border:1px solid var(--g);border-radius:20px;background:var(--g2);color:var(--g3);cursor:pointer">${tt('結束債權','Close loan')}</button>`:''}${l.interestWaiver?`<button type="button" data-loan-reopen="${escapeHtml(l.id)}" onclick="setPrivateLoanWaiver(${inlineJsString(l.id)},false)" style="font-size:12px;padding:7px 12px;border:1px solid var(--bdr2);border-radius:20px;background:none;color:var(--ink3);cursor:pointer">${tt('恢復未收利息','Restore unpaid interest')}</button>`:''}<button onclick="deletePrivateLoan('${l.id}')" style="font-size:12px;padding:7px 12px;border:1px solid rgba(216,90,48,.3);border-radius:20px;background:none;color:var(--r3);cursor:pointer">${t('deletepos')}</button></div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:14px;font-weight:800">${fmt(asset)}</div><div class="rsub">${t('principal')} ${loanFormatBasis(l,outstanding)}</div><div style="font-size:11px;color:var(--g3)">${t('accruedinterest')} ${loanFormatBasis(l,accrued,true)}</div></div></div><div class="rsub" style="margin-top:7px;line-height:1.6">${tt('實收年化','Received annualized yield')}: <strong>${loanYieldPercent(yieldRow.rate)}</strong>${yieldRow.rate===null?' · '+loanYieldReason(yieldRow.reason):(yieldRow.state==='bad_debt'?' · '+tt('壞帳統計','Bad-debt statistic'):'')}</div><div style="margin-top:9px;padding:9px 10px;border-radius:11px;background:var(--bg2);font-size:11px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap"><span>${tt('到期預計利息','Expected interest')}: <strong style="color:var(--ink)">${loanFormatBasis(l,expected,true)}</strong></span><span>${t('receivedinterest')}: <strong style="color:var(--g3)">${fmt(received)}</strong></span><span>${tt('預計尚欠（本金＋利息）','Estimated remaining (principal + interest)')}: <strong>${fmt(closed&&l.interestWaiver?0:outstanding+Math.max(0,expected-settledInterest-waived))}</strong></span>${waived>0?`<span>${tt('已豁免未收利息','Unreceived interest waived')}: <strong>${loanFormatBasis(l,waived,true)}</strong> · ${escapeHtml(l.interestWaiver.date)}</span>`:''}${excess>0.005?`<span>${tt('已收利息超出估算','Received interest above estimate')}: ${loanFormatBasis(l,excess,true)}</span>`:''}</div>${loanBasisRate(l)?`<div class="rsub" style="margin-top:6px">${tt('本金匯兌損益（已實現）','Realized principal FX')}: ${fmt(loanPrincipalFx(l))} · ${tt('帳面本金按歷史成本；不含未實現匯兌','Principal at historical cost; unrealized FX excluded')}</div>`:''}${payments.length?`<div style="margin-top:8px">${payments.map(p=>`<div style="display:flex;align-items:center;gap:7px;padding:6px 2px;font-size:11px;color:var(--ink3)"><span style="flex:1">${p.date} · ${!recordEffective(p.date)?tt('預定還款（未入帳）','Scheduled repayment (not posted)')+' · ':''}${t('principalreturn')} ${loanFormatBasis(l,loanPaymentBasis(l,p))} · ${t('interestreceived')} ${loanFormatBasis(l,loanPaymentBasis(l,p,'interest'),true)}</span><button onclick="deleteLoanPayment('${l.id}','${p.id}')" aria-label="${t('deletepos')}" style="border:none;background:none;color:var(--r3);font-size:15px;padding:5px;cursor:pointer"><i class="ti ti-trash"></i></button></div>`).join('')}</div>`:''}</div>`;};
   list.innerHTML=loans.length?`<div id="loan-active-list">${active.map(renderLoan).join('')}</div>${completed.length?`<details id="loan-completed-history" class="loan-history"><summary>${tt('已完成記錄','Completed records')} · ${completed.length}</summary><div id="loan-completed-list">${completed.map(renderLoan).join('')}</div></details>`:''}`:`<div style="text-align:center;padding:20px;color:var(--ink3);font-size:14px">—</div>`;
 }
 function renderPhysicalAssets(){

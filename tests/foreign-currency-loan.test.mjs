@@ -62,7 +62,7 @@ test('loan notes edit freezes historical principal and fixed-interest amounts',(
   const {c,l,fill}=paymentFixture();Object.assign(l,{borrower:'Test',acctId:'bank',annualRate:0});
   c.S.friends=[{id:'friend',name:'Test'}];c.friendNameKey=s=>s;c.acctCash=()=>10000;c.syncLoanOpenTxn=()=>{};
   for(const [id,value] of Object.entries({'edit-id':'l',borrower:'Test','principal-in':1000,'interest-mode':'fixed',rate:0,'fixed-interest':100,cur:'USD',start:l.startDate,due:l.dueDate,acct:'bank',notes:'Reviewed'}))fill('loan-'+id,value);
-  vm.runInContext(['loanHistoryFieldsMatch','loanEstimateChanges','saveLoanForecast','savePrivateLoan'].map(declaration).join('\n'),c);c.savePrivateLoan();
+  vm.runInContext(['loanHistoryFieldsMatch','loanEstimateChanges','loanYieldDay','loanYieldState','loanStatusChanges','saveLoanForecast','savePrivateLoan'].map(declaration).join('\n'),c);c.savePrivateLoan();
   assert.equal(l.principalHKD,8000);assert.equal(l.fixedInterestHKD,800);assert.equal(l.notes,'Reviewed');
   c.saveLoanPayment();const before=JSON.stringify(l);fill('loan-principal-in',900);c.savePrivateLoan();assert.equal(JSON.stringify(l),before);assert.match(c.message,/不可/);
 });
