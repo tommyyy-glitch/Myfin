@@ -2,10 +2,10 @@
   {
     "key": "mox",
     "label": "Mox Credit Card",
-    "page": "https://www.moneysmart.hk/en/credit-cards/mox-credit-card",
-    "source": "https://photos-hk.cdn-moneysmart.com/credit_cards/uploads/products/images/image_url_2021-12-02_Picture%201.jpg",
-    "file": "mox.png",
-    "bytes": 77674
+    "page": "https://cardskin.app/card/ZY7bWEFjaB",
+    "source": "https://thumbs.cardskin.app/t/ZY7bWEFjaB/1790826484831.webp",
+    "file": "mox-card-front.png",
+    "bytes": 108374
   },
   {
     "key": "sim-world",
