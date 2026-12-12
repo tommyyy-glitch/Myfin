@@ -54,6 +54,8 @@ try{
    await page.screenshot({path:fileURLToPath(new URL(name+'-'+width+'.png',reports))});
   };
   await assertTotals(80,110);await expand('alex');
+  const hiddenLinks=()=>page.evaluate(()=>['home-rp-hidden','wallet-rp-hidden'].map(id=>document.getElementById(id).hidden));
+  assert.deepEqual(await hiddenLinks(),[true,true]);
   assert.equal(await row('Old unpaid dinner').locator('.rp-payment-row').count(),1);
   await row('Old unpaid dinner').getByRole('button',{name:'暫不計入',exact:true}).click();
   await assertTotals(120,30);assert.equal(await financial(),before,'hiding never changes cash or settlement history');
@@ -67,7 +69,7 @@ try{
   await assertTotals(0,30);assert.equal(await financial(),before);
   assert.equal(await page.evaluate(()=>notifyEvents().filter(e=>e.key.startsWith('rp_')).length),0,'hidden receivables do not generate overdue reminders');
   assert.equal(await page.locator('#rp-hidden-filter').textContent(),'已隱藏 (4)');
-  await page.getByRole('button',{name:'已隱藏 (4)',exact:true}).click();
+  assert.equal(await page.locator('#wallet-rp-hidden').innerText(),'暫不計入 · 4 筆');await page.locator('#wallet-rp-hidden').click();
   assert.equal(await page.locator('#rp-hidden-hint').isVisible(),true);await expand('alex');
   assert.equal(await row('Old unpaid dinner').locator('.rp-payment-row').count(),1);
   assert.equal(await row('Old unpaid dinner').locator('[onclick^="openSettleGroup("]').count(),0);
@@ -78,14 +80,21 @@ try{
   assert.equal(exported.people.filter(p=>p.excluded===true).length,4,'backup transfer keeps hidden flags and records');
   await page.reload();await page.waitForFunction(()=>!_refreshing);await page.evaluate(()=>{goTabIndex(1);setWalletPane('ar');});
   await assertTotals(0,30);assert.equal(await financial(),before,'all financial data survive reopening');
-  await page.getByRole('button',{name:'已隱藏 (4)',exact:true}).click();await expand('alex');
+  await page.evaluate(()=>goTabIndex(0));
+  assert.equal(await page.locator('#home-rp-hidden').innerText(),'暫不計入 · 4 筆');
+  await page.locator('#home-rp-hidden').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rp-hidden-filter');
+  assert.equal(await page.evaluate(()=>S._arFilter),'hidden');
+  await expand('alex');
   await row('Old unpaid dinner').getByRole('button',{name:'恢復計入',exact:true}).click();
+  assert.equal(await page.locator('#wallet-rp-hidden').innerText(),'暫不計入 · 3 筆');
   await assertTotals(0,150);assert.equal(await row('Old unpaid dinner').count(),0,'restored row leaves hidden list');
   await row('Taxi receivable').getByRole('button',{name:'恢復計入',exact:true}).click();
   await expand('synthetic_20client');await row('Invoice receivable').getByRole('button',{name:'恢復計入',exact:true}).click();
   await expand('split_20friend');await row('Dinner split').getByRole('button',{name:'恢復計入',exact:true}).click();
   await assertTotals(80,110);assert.equal(await financial(),before);assert.equal(await page.evaluate(()=>balanceSheetBreakdown().netWorth),initialWorth);
   await page.getByRole('button',{name:'全部',exact:true}).click();await expand('alex');
+  assert.deepEqual(await hiddenLinks(),[true,true]);
   await screenshot('restored');
   // Storage failure leaves an unpaid visible row in place.
   await page.evaluate(()=>{const original=saveS;saveS=()=>false;toggleARExcluded('old-pay');saveS=original;});await assertTotals(80,110);

@@ -710,6 +710,22 @@ img,canvas,svg{max-width:100%;}
 #s-home #home-priority .metric-card{display:flex;align-items:baseline;justify-content:space-between;gap:14px;width:100%;min-width:0!important;background:none;border:0;padding:8px 0;border-radius:0;}
 #s-home #home-priority .mlabel{flex:0 0 105px;margin:0;}
 #s-home #home-quick-value{font-size:16px;text-align:right;}
+/* Keep the controls usable while amounts are hidden. */
+.board-link{font:inherit;font-size:13px;font-weight:650;color:var(--g3);background:transparent;border:0;cursor:pointer;min-height:36px;padding:6px 2px}
+.board-link:focus-visible,#pnl-roi-details summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+#home-rp-hidden,#wallet-rp-hidden{padding:7px 12px;background:var(--g2);border-radius:12px;margin-bottom:6px}
+#home-rp-hidden::after,#wallet-rp-hidden::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 1px 9px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#pnl-board-scope{display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--ink2);font-size:12px;line-height:1.55}
+#pnl-scope-text{min-width:0;overflow-wrap:anywhere}
+#pnl-scope-reset{flex-shrink:0;min-width:44px;margin-inline-start:auto;text-decoration:underline;text-underline-offset:3px}
+#pnl-roi-details{font-size:13px;color:var(--ink2)}
+#pnl-roi-details summary{display:flex;align-items:center;gap:8px;width:fit-content;min-height:34px;cursor:pointer;font-weight:650;list-style:none}
+#pnl-roi-details summary::-webkit-details-marker{display:none}
+#pnl-roi-details summary::after{content:"";width:6px;height:6px;margin-bottom:3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#pnl-roi-details[open] summary::after{transform:rotate(225deg);margin:3px 0 0}
+#pnl-roi-details .roi-explanation{margin:3px 0 8px;padding:10px 12px;background:var(--bg2);border-radius:10px;line-height:1.6;overflow-wrap:anywhere}
+#pnl-roi-equation{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+#pnl-roi-cash{margin-top:5px}
 #s-home #home-rp-value{font-size:13px!important;text-align:right;line-height:1.6!important;}
 #s-home #home-quick-hint{font-size:11px;line-height:1.6!important;}
 #s-home .slbl{margin:20px 0 8px;font-size:14px;letter-spacing:0;color:var(--ink);text-transform:none;}
@@ -881,6 +897,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
       <div class="metric-row" style="flex-wrap:wrap">
         <div class="metric-card" style="min-width:130px;flex:1"><div class="mlabel" id="home-quick-label"></div><div class="mval" id="home-quick-value" style="overflow-wrap:anywhere"></div></div>
         <button class="metric-card" type="button" onclick="goTabIndex(1);setWalletPane('ar')" style="min-width:130px;flex:1;text-align:left;color:var(--ink);cursor:pointer"><div class="mlabel" id="home-rp-label"></div><div id="home-rp-value" style="font-size:13px;line-height:1.8;overflow-wrap:anywhere"></div></button>
+        <button type="button" hidden class="board-link" id="home-rp-hidden" onclick="goTabIndex(1);setWalletPane('ar');openRpHiddenList()"></button>
       </div>
       <p class="msub" id="home-quick-hint" style="line-height:1.6"></p>
       <button type="button" class="nav-btn" id="bank-inbox-open" hidden onclick="openBankInbox()" style="margin-top:10px;min-height:44px" aria-label="Bank notification inbox">銀行通知待確認 / Bank inbox</button>
@@ -972,6 +989,7 @@ body:has(#s-home.active) #global-fab{display:none!important;}
         <div class="metric-card"><div class="mlabel" data-i="arowed"></div><div class="mval pos" id="ar-total">HK$0</div><div class="msub" id="ar-ct"></div></div>
         <div class="metric-card"><div class="mlabel" data-i="payable"></div><div class="mval neg" id="ar-pay-total">HK$0</div><div class="msub" id="ar-urgent-ct" style="color:var(--r)"></div></div>
       </div>
+      <button type="button" hidden class="board-link" id="wallet-rp-hidden" onclick="openRpHiddenList()"></button>
       <button class="add-ar-dashed split-bill-cta" id="split-bill-cta" onclick="openGroupModal()">
         <span class="split-bill-ico"><i class="ti ti-receipt"></i></span>
         <span class="split-bill-copy">
@@ -1018,8 +1036,9 @@ body:has(#s-home.active) #global-fab{display:none!important;}
     <div class="glass-card" style="padding:16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="mlabel" data-i="portpnllabel"></div><div style="display:flex;gap:6px"><button class="pnl-filter-btn" id="pnl-currency-btn" onclick="quickCyclePnlCurrency()" aria-label="Switch display currency" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;flex-shrink:0"><i class="ti ti-currency-dollar" style="font-size:13px;vertical-align:-2px"></i> <span id="pnl-currency-label">HKD</span></button><button class="pnl-filter-btn" id="pnl-filter-btn" onclick="togglePnlFilterDrawer()" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer;flex-shrink:0"><i class="ti ti-adjustments-horizontal" style="font-size:13px;vertical-align:-2px"></i> <span id="pnl-filter-label">篩選</span></button><button onclick="openCalc()" style="border:1.5px solid var(--bdr2);border-radius:20px;background:var(--surf2);color:var(--ink2);font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer;flex-shrink:0"><i class="ti ti-calculator" style="font-size:13px;vertical-align:-2px"></i> <span data-i="calc"></span></button></div></div>
       <div class="pnl-filter-drawer" id="pnl-filter-drawer"><div class="filter-chips" id="pnl-pie-filters" style="gap:6px"></div><div class="msub" id="pnl-filter-hint" style="margin-top:8px"></div></div>
+      <div id="pnl-board-scope"><span id="pnl-scope-text" aria-live="polite"></span><button type="button" hidden class="board-link" id="pnl-scope-reset" onclick="togglePnlPieFilter('all')"></button></div>
       <div class="mval" id="g-pnl" style="font-size:28px;margin:4px 0">HK$0</div>
-      <div class="msub" id="g-roi"></div>
+      <details id="pnl-roi-details"><summary><span id="g-roi"></span></summary><div class="roi-explanation"><div id="pnl-roi-equation"></div><div id="pnl-roi-cash"></div></div></details>
       <div style="display:flex;flex-wrap:wrap;gap:16px 22px;margin-top:12px">
         <div><div class="mlabel" data-i="totalworth"></div><div style="font-size:16px;font-weight:800" id="g-worth">HK$0</div></div>
         <div><div class="mlabel" data-i="positioncash"></div><div style="font-size:15px;font-weight:700" id="g-cash">HK$0</div></div>
@@ -5042,6 +5061,7 @@ function openHomeAttention(kind){
 function renderHomePriority(bs){
   document.getElementById('home-quick-label').textContent=assetLabel('quick');
   document.getElementById('home-quick-value').textContent=fmt(bs.quickAsset);
+  renderExcludedCount('home-rp-hidden',(S.people||[]).filter(p=>p.excluded===true).length);
   document.getElementById('home-rp-label').textContent=tt('應收／應付 · 查看','Receivable / payable · View');
   document.getElementById('home-rp-value').textContent=t('arowed')+' '+fmt(bs.receivable)+' / '+t('payable')+' '+fmt(bs.payable);
   document.getElementById('home-quick-hint').textContent=tt('沿用資產明細的速動資產口徑，並非全部可即時提款的現金。','Uses the liquid-assets definition in the asset breakdown; not all of it is immediately withdrawable cash.');
@@ -5194,10 +5214,23 @@ function filterARLegacy(type,btn){
 let _rpExpandedGroups=new Set();
 function rpGroupDomToken(key){return encodeURIComponent(String(key||'')).replace(/%/g,'_').replace(/[^A-Za-z0-9_.-]/g,'_');}
 function toggleRPGroup(key){key=String(key||'');const open=!_rpExpandedGroups.has(key);if(open)_rpExpandedGroups.add(key);else _rpExpandedGroups.delete(key);const el=document.getElementById('rp-group-'+rpGroupDomToken(key));if(el){el.classList.toggle('open',open);const head=el.querySelector('.rp-group-head');if(head)head.setAttribute('aria-expanded',open?'true':'false');}}
+function openRpHiddenList(){
+  filterAR('hidden');
+  const heading=document.getElementById('rp-hidden-filter');
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'center'});
+}
+function renderExcludedCount(id,count){
+  const button=document.getElementById(id);
+  button.hidden=count===0;
+  button.textContent=tt('暫不計入 · '+count+' 筆','Excluded from totals · '+count);
+  button.setAttribute('aria-label',tt('查看暫不計入嘅應收／應付，共 '+count+' 筆','View '+count+' R/P records excluded from totals'));
+}
 function filterAR(type,btn){
   S._arFilter=type||S._arFilter||'all';type=S._arFilter;
   document.querySelectorAll('#pane-ar .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.arFilter===type));
   const hidden=(S.people||[]).filter(p=>p.excluded===true),hiddenButton=document.getElementById('rp-hidden-filter'),hint=document.getElementById('rp-hidden-hint');
+  renderExcludedCount('wallet-rp-hidden',hidden.length);
   if(hiddenButton)hiddenButton.textContent=tt('已隱藏','Hidden')+(hidden.length?' ('+hidden.length+')':'');
   if(hint){hint.hidden=type!=='hidden';hint.textContent=tt('這些記錄不計入主頁及 R/P 總額，仍保留原本未結清狀態及還款歷史。展開記錄可恢復計入。','These records are excluded from Home and R/P totals. Their outstanding status and payment history are kept. Expand a record to include it again.');}
   const active=(S.people||[]).filter(rpIsActive),groups=rpGroups(active),deadRows=(S.people||[]).filter(p=>p.dead&&p.dir!=='p'&&p.excluded!==true),deadHKD=deadRows.reduce((a,p)=>a+Math.abs(p.amtHKD||0),0),recv=groups.reduce((a,g)=>a+Math.max(g.net,0),0),pay=groups.reduce((a,g)=>a+Math.max(-g.net,0),0);
@@ -5852,14 +5885,41 @@ function pnlBoardTotals(filters){
   Object.entries(groups).forEach(([kind,b])=>{if(!selected.size||selected.has(kind))Object.keys(total).forEach(k=>total[k]+=b[k]);});
   return {...total,groups};
 }
+function renderBoardRoi(pnl,cost,cash){
+  const rate=cost?pnl/cost*100:null;
+  const result=S.privacy?'••••':rate===null?'—':(rate>=0?'+':'')+rate.toFixed(1)+'%';
+  document.getElementById('g-roi').textContent='ROI '+result;
+  const equation=document.getElementById('pnl-roi-equation');
+  if(S.privacy)equation.textContent=tt('ROI = 損益 ÷ 累計投入成本 × 100%','ROI = P&L ÷ cumulative cost × 100%');
+  else if(!cost)equation.textContent=tt('累計投入成本為零，未能計算 ROI。','ROI is unavailable because cumulative cost is zero.');
+  else equation.textContent=tt('損益 ','P&L ')+fmt(pnl)+tt(' ÷ 累計投入成本 ',' ÷ cumulative cost ')+fmt(cost)+' × 100% = '+result;
+  const filters=Array.isArray(S.pnlPieFilters)?S.pnlPieFilters:[];
+  const includesCash=!filters.length||filters.includes('cash')||
+    (filters.includes('physical')&&(S.accounts||[]).some(ac=>ac.kind==='invest'&&acctCountsInNet(ac)&&acctIsPhysical(ac)));
+  const cashText=document.getElementById('pnl-roi-cash');
+  if(!includesCash){
+    cashText.textContent=tt('目前篩選未包括投資錢包現金。單純調整現金結餘唔會改變 ROI。','This selection excludes investment wallet cash. Adjusting the cash balance alone leaves ROI unchanged.');
+    return;
+  }
+  const amount=S.privacy?'':' '+fmt(cash);
+  cashText.textContent=tt('投資錢包現金','Investment wallet cash')+amount+
+    tt(' 計入現金及總市值。單純調整現金結餘唔會改變損益或累計投入成本，所以 ROI 維持不變。',' counts toward cash and total value. Adjusting cash alone leaves P&L and cumulative cost unchanged, so ROI stays the same.');
+}
 function renderFilteredPnlBoard(){
   const filters=Array.isArray(S.pnlPieFilters)?S.pnlPieFilters:[],row=document.getElementById('pnl-metric-row');
   row.querySelectorAll('[data-filter-metric]').forEach(el=>el.remove());
   row.querySelectorAll('[data-sec]').forEach(el=>{el.style.display=(S.pnlHidden&&S.pnlHidden[el.dataset.sec])||(filters.length&&!filters.includes(el.dataset.sec))?'none':'';});
+  const labels=pnlPieFilterMeta();
+  document.getElementById('pnl-scope-text').textContent=filters.length
+    ?tt('只計 ','Showing ')+filters.map(key=>labels[key]?.[1]||key).join(tt('、',', '))
+    :tt('全部資產','All assets');
+  const reset=document.getElementById('pnl-scope-reset');
+  reset.hidden=!filters.length;
+  reset.textContent=tt('重設','Reset');
   if(!filters.length)return; // All uses the unfiltered board calculated by renderGamble.
   const totals=pnlBoardTotals(filters),positive=totals.pnl>=0;
   document.getElementById('g-pnl').textContent=fmt(totals.pnl);document.getElementById('g-pnl').className='mval'+(positive?' pos':' neg');
-  document.getElementById('g-roi').textContent='ROI '+(positive?'+':'')+(totals.cost?totals.pnl/totals.cost*100:0).toFixed(1)+'%';
+  renderBoardRoi(totals.pnl,totals.cost,totals.cash);
   ['worth','cash','deployed','margin'].forEach(k=>document.getElementById('g-'+k).textContent=fmt(totals[k]));
   document.getElementById('g-margin-wrap').style.display=totals.margin>0?'':'none';
   row.querySelectorAll('[data-sec]').forEach(el=>{const b=totals.groups[el.dataset.sec],val=el.querySelector('.pnl-simple-val');if(val){const pnl=b?b.pnl:0;val.textContent=fmt(pnl);val.className='pnl-simple-val '+(pnl>=0?'pos':'neg');}});
@@ -5954,14 +6014,13 @@ function renderGamble(){
   const physicalSt=physicalAssetsStats();
   const totalPnl=allPokerPnl+allPosPnl+loanSt.pnl+physicalSt.pnl;
   const totalIn=allPokerIn+allPosCost+loanOriginalCost+physicalSt.totalCost;
-  const roi=totalIn?((totalPnl/totalIn)*100).toFixed(1):'0.0';
   document.getElementById('g-pnl').textContent=fmt(totalPnl);
   document.getElementById('g-pnl').className='mval'+(totalPnl>=0?' pos':' neg');
-  document.getElementById('g-roi').textContent='ROI '+(totalPnl>=0?'+':'')+roi+'%';
   // Cash (P&L scope) = idle cash sitting in INVESTMENT accounts only (not your whole wallet) —
   // i.e. money in an investment account with no position deployed against it right now.
   const netAccts=(S.accounts||[]).filter(acctCountsInNet);
   const totalCash=netAccts.filter(ac=>ac.kind==='invest').reduce((a,ac)=>a+acctCash(ac.id),0);
+  if(!Array.isArray(S.pnlPieFilters)||!S.pnlPieFilters.length)renderBoardRoi(totalPnl,totalIn,totalCash);
   const openPosValue=netAccts.reduce((a,ac)=>a+acctOpenValue(ac.id),0);
   const marginDebt=netAccts.reduce((a,ac)=>a+acctMarginDebt(ac.id),0);
   // Deployed = own money currently tied up in open positions (margin principal is borrowed, not own money)

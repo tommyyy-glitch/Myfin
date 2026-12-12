@@ -42,23 +42,47 @@ try{
   assert.equal(await page.evaluate(()=>privateLoanAssetTotal()),88,'Home retains the existing full-loan accounting');
   const loanTile=await page.evaluate(()=>document.getElementById('pnl-allocation-map')._allocationData.find(d=>d._kind==='loan'));
   assert.equal(loanTile.val,80,'allocation value excludes unpaid accrual');assert.equal(loanTile._pnl,2,'tile performance excludes unpaid accrual');
+  await page.locator('#pnl-roi-details summary').click();
+  assert.match(await page.locator('#pnl-roi-equation').innerText(),/HK\$117.*HK\$550.*21\.3%/);
+  assert.equal(await page.locator('#pnl-scope-text').innerText(),'全部資產');
+  assert.equal(await page.locator('#pnl-scope-reset').isVisible(),false);
+  await page.evaluate(()=>{S.accounts[0].opening+=100;renderGamble();});
+  const increasedCash=await board();
+  assert.equal(increasedCash['g-roi'],baseline['g-roi']);
+  assert.equal(increasedCash['g-pnl'],baseline['g-pnl']);
+  assert.equal(increasedCash['g-cash'],await page.evaluate(()=>fmt(pnlBoardTotals([]).cash)));
+  assert.equal(increasedCash['g-worth'],await page.evaluate(()=>fmt(pnlBoardTotals([]).worth)));
+  assert.notEqual(increasedCash['g-cash'],baseline['g-cash']);
+  assert.notEqual(increasedCash['g-worth'],baseline['g-worth']);
+  assert.ok((await page.locator('#pnl-roi-cash').innerText()).includes(increasedCash['g-cash']));
+  await page.evaluate(()=>{S.accounts[0].opening-=100;renderGamble();});
+  assert.deepEqual(await board(),baseline);
   await page.evaluate(()=>togglePnlFilterDrawer());
   await page.getByRole('button',{name:'股票',exact:true}).click();
   assert.equal(await page.locator('#g-pnl').textContent(),'HK$90','stock filter must change the board, including sold gains');
   assert.equal(await page.locator('#g-roi').textContent(),'ROI +40.9%');
+  assert.match(await page.locator('#pnl-scope-text').innerText(),/只計 股票/);
+  assert.match(await page.locator('#pnl-roi-equation').innerText(),/HK\$90.*HK\$220/);
   assert.equal(await page.locator('#g-worth').textContent(),'HK$170');assert.equal(await page.locator('#g-cash').textContent(),'HK$0');assert.equal(await page.locator('#g-deployed').textContent(),'HK$100');assert.equal(await page.locator('#g-margin').textContent(),'HK$80');
   assert.ok(await page.locator('#g-stock-pnl').isVisible());assert.equal(await page.locator('#g-crypto-pnl').isVisible(),false);
   assert.equal(await page.evaluate(()=>document.getElementById('pnl-allocation-map')._allocationData.reduce((n,d)=>n+d.val,0)),170);
   await page.evaluate(()=>togglePnlPieFilter('crypto'));assert.equal(await page.locator('#g-pnl').textContent(),'HK$70');assert.equal(await page.locator('#g-worth').textContent(),'HK$200');
+  assert.match(await page.locator('#pnl-scope-text').innerText(),/股票、加密貨幣/);
+  assert.match(await page.locator('#pnl-roi-cash').innerText(),/未包括投資錢包現金/);
   for(const [kind,pnl,worth,cost,deployed] of [['cs_stock',10,35,25,25],['cs_poker',10,0,5,0],['poker',-5,20,30,20],['loan',2,80,100,80],['physical',20,235,60,50],['cash',0,770,0,0],['pe',10,70,60,60]]){
    await page.evaluate(kind=>{S.pnlPieFilters=[kind];renderGamble();},kind);
    assert.equal(await page.locator('#g-pnl').textContent(),pnl<0?'−HK$'+Math.abs(pnl):'HK$'+pnl,kind+' P&L');
    assert.equal(await page.locator('#g-worth').textContent(),'HK$'+worth,kind+' worth');assert.equal(await page.locator('#g-deployed').textContent(),'HK$'+deployed,kind+' deployed');
-   assert.equal(await page.locator('#g-roi').textContent(),'ROI '+(pnl>=0?'+':'')+(cost?pnl/cost*100:0).toFixed(1)+'%',kind+' ROI');
+   assert.equal(await page.locator('#g-roi').textContent(),cost?'ROI '+(pnl>=0?'+':'')+(pnl/cost*100).toFixed(1)+'%':'ROI —',kind+' ROI');
+   if(kind==='cash'){
+    assert.match(await page.locator('#pnl-roi-cash').innerText(),/HK\$770/);
+    assert.match(await page.locator('#pnl-roi-equation').innerText(),/未能計算 ROI/);
+   }
+   if(kind==='cs_stock')assert.match(await page.locator('#pnl-scope-text').innerText(),/Custom stock/);
    if(kind.startsWith('cs_'))assert.ok(await page.locator('#pnl-metric-row [data-filter-metric]').isVisible());
   }
   await page.evaluate(()=>{S.pnlPieFilters=Object.keys(pnlPieFilterMeta());renderGamble();});assert.deepEqual(await board(),baseline,'selecting all kinds equals the original full board');
-  await page.evaluate(()=>togglePnlPieFilter('all'));assert.deepEqual(await board(),baseline,'All restores original totals');
+  await page.locator('#pnl-scope-reset').click();assert.deepEqual(await board(),baseline,'Reset restores original totals');assert.equal(await page.locator('#pnl-scope-reset').isVisible(),false);
   await page.evaluate(()=>{S.pnlPieFilters=['loan'];renderGamble();});
   assert.equal(await page.locator('#g-roi').textContent(),'ROI +2.0%');
   assert.equal(await page.evaluate(()=>document.getElementById('pnl-allocation-map')._allocationData.reduce((n,d)=>n+d.val,0)),80);
@@ -73,7 +97,20 @@ try{
   assert.equal(await page.locator('#g-worth').textContent(),'HK$0');assert.equal(await page.locator('.allocation-tile').count(),0,'excluded loan value stays out of the allocation map');
   await page.evaluate(()=>{delete S.pnlNetHidden.loan;togglePnlPieFilter('all');});
   assert.equal(await ledger(),original,'filtering never edits accounting or calendar data');
-  await page.evaluate(()=>{S.pnlPieFilters=['stock'];S.privacy=true;renderGamble();});assert.equal(await page.locator('#g-pnl').textContent(),'••••');
+  await page.evaluate(()=>{S.pnlPieFilters=['stock'];S.privacy=true;applyPrivacy();renderGamble();});
+  assert.equal(await page.locator('#g-pnl').textContent(),'••••');
+  assert.equal(await page.locator('#g-roi').textContent(),'ROI ••••');
+  await page.locator('#pnl-roi-details summary').click();
+  assert.equal(await page.locator('#pnl-roi-details').evaluate(el=>el.open),false);
+  await page.locator('#pnl-scope-reset').click();
+  await page.locator('#pnl-roi-details summary').click();
+  assert.doesNotMatch(await page.locator('#pnl-roi-details').innerText(),/HK\$|21\.3|40\.9/);
+  assert.equal(await page.locator('#pnl-scope-reset').isVisible(),false);
+  await page.evaluate(()=>{S.privacy=false;applyPrivacy();S.pnlPieFilters=['stock'];S.lang='en';renderGamble();});
+  assert.match(await page.locator('#pnl-scope-text').innerText(),/Showing /);
+  assert.match(await page.locator('#pnl-roi-equation').innerText(),/cumulative cost/);
+  assert.equal(await page.locator('#pnl-scope-reset').innerText(),'Reset');
+  await page.evaluate(()=>{S.lang='zh';});
   await page.evaluate(()=>{S.privacy=false;S.dispCur='USD';renderGamble();});assert.equal(await page.locator('#g-pnl').textContent(),await page.evaluate(()=>fmt(90)));
   await page.evaluate(()=>{S.dispCur='HKD';S.pnlPieFilters=['polymarket'];renderGamble();});assert.equal(await page.locator('#g-pnl').textContent(),'HK$0');assert.equal(await page.locator('#g-worth').textContent(),'HK$0');
   await page.evaluate(()=>{S.pnlNetHidden.stock=true;S.pnlPieFilters=['stock'];renderGamble();});assert.equal(await page.locator('#g-worth').textContent(),'HK$0');assert.equal(await page.locator('#g-margin-wrap').isVisible(),false);assert.equal(await page.locator('.allocation-tile').count(),0);
@@ -81,7 +118,13 @@ try{
   await page.evaluate(()=>{S.portfolio=window._allPortfolio;S.pnlNetHidden={};S.pnlPieFilters=['stock','crypto'];saveS({skipCloud:true});renderGamble();});
   await page.screenshot({path:fileURLToPath(new URL('filtered-'+width+'.png',reports))});
   await page.reload();await page.evaluate(()=>{today=()=> '2026-10-16';goTabIndex(2);});assert.equal(await page.locator('#g-pnl').textContent(),'HK$70','cold reload reapplies saved filter to board');
-  await page.evaluate(()=>togglePnlPieFilter('all'));assert.equal(await ledger(),original);
+  assert.match(await page.locator('#pnl-scope-text').innerText(),/股票、加密貨幣/);
+  await page.locator('#pnl-scope-reset').click();
+  assert.equal(await ledger(),original);
+  await page.reload();await page.evaluate(()=>{today=()=> '2026-10-16';goTabIndex(2);});
+  assert.equal(await page.locator('#pnl-scope-reset').isVisible(),false);
+  assert.deepEqual(await board(),baseline);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   results.push({width,height,theme,boardAndMap:true,receivedLoanInterestOnly:true,unpaidInterestPreservedOutsideBoard:true,zeroPrincipalEdge:true,realizedIncluded:true,multiSelect:true,customSections:true,margin:true,cashAndPhysical:true,privacy:true,coldReload:true,ledgerUnchanged:true});await context.close();
  }
  assert.deepEqual(errors,[]);console.log(JSON.stringify({results,errors},null,2));
