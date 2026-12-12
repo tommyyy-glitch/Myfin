@@ -82,7 +82,7 @@ try{
     assert.equal(await page.evaluate(()=>getCat('food').id),mergedId,'future default-category lookups follow the explicit merge');
     // The real Add button and inline category form still work after a settings merge.
     await page.locator('.bottom-nav .tab-btn').nth(0).click();
-    await page.locator('#global-fab').click();
+    await page.locator('#home-add-record').click();
     assert.equal(await page.locator('#m-txn').evaluate(el=>el.classList.contains('open')),true);
     await page.locator('[onclick="toggleInlineCat()"]').click();
     await page.locator('#inline-cat-name').fill('🍜測試');await page.locator('[onclick="addInlineCat()"]').click();

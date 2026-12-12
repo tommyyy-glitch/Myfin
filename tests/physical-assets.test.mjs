@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -15,6 +16,11 @@ function declaration(name){
 }
 
 const code=[
+  declaration('recordEffective'),
+  declaration('ymd'),
+  declaration('physicalAssetStatus'),
+  declaration('physicalAssetMovements'),
+  declaration('physicalHistoryThrough'),
   declaration('physicalMetalValueRaw'),
   declaration('physicalAssetDeductsCash'),
   declaration('ensurePhysicalAssetHistory'),
@@ -27,7 +33,10 @@ const code=[
   declaration('physicalReviewDue'),
   declaration('markPhysicalReviewed'),
   declaration('metalQuoteToAssetPerGram'),
+  declaration('acctCashTxns'),
   declaration('acctPositionsCash'),
+  declaration('acctAvailableCash'),
+  declaration('acctFlows'),
   declaration('acctLiquidAssetValue'),
   declaration('acctInvestmentAssetValue'),
   `
@@ -110,3 +119,46 @@ assert.match(declaration('savePhysicalAsset'),/markPhysicalReviewed\(\)/);
 assert.match(html,/id="physical-review-badge"/);
 
 console.log('Physical fixed-asset valuation, cash movement, and classification tests passed.');
+
+test('asset purchases, valuations and proceeds post once on their own dates',()=>{
+  const scenario=vm.createContext({});
+  vm.runInContext(code,scenario);
+  vm.runInContext(`
+    S.accounts=[{id:'card',opening:0},{id:'bank',opening:500}];
+    S.txns=[];S.portfolio=[];S.gamble=[];
+    const asset={id:'dated',name:'Camera',acctId:'card',cur:'HKD',purchaseDate:'2027-01-02',cost:100,costHKD:100,
+      soldAt:'2027-01-04',saleAcctId:'bank',saleValueHKD:150,saleValue:150,
+      marketValue:150,valuationDate:'2027-01-04',valuationHistory:[
+        {date:'2027-01-02',value:100,ts:1,source:'purchase'},
+        {date:'2027-01-04',value:150,ts:2,source:'sale'},
+        {date:'2027-01-03',value:120,ts:3,source:'manual'}]};
+    S.physicalAssets=[asset];
+    globalThis.snapshot=through=>{
+      const stats=physicalAssetsStats(through);
+      return [stats.count,stats.soldCount,stats.value,stats.totalCost,stats.pnl,stats.realizedCash,
+        acctAvailableCash('card',null,through),acctFlows('card',through).out,
+        acctAvailableCash('bank',null,through),acctFlows('bank',through).inn];
+    };
+    globalThis.raw=()=>JSON.stringify([asset,S.txns]);
+  `,scenario);
+  const before=scenario.raw();
+  for(const [date,expected] of [
+    ['2027-01-01',[0,0,0,0,0,0,0,0,500,0]],
+    ['2027-01-02',[1,0,100,100,0,0,-100,100,500,0]],
+    ['2027-01-03',[1,0,120,100,20,0,-100,100,500,0]],
+    ['2027-01-04',[0,1,0,100,50,150,-100,100,650,150]],
+    ['2027-01-05',[0,1,0,100,50,150,-100,100,650,150]],
+  ])assert.deepEqual([...scenario.snapshot(date)],expected,date);
+  assert.equal(scenario.acctAvailableCash('card','dated','2027-01-04'),0);
+  assert.equal(scenario.raw(),before,'reading the ledger never posts extra transactions');
+});
+
+test('legacy undated purchases post, link-only assets wait for actual sale receipts',()=>{
+  const purchase={id:'old',acctId:'a',costHKD:80,cost:10,cur:'USD'};
+  const linked={...purchase,fundingMode:'existing',soldAt:'2027-02-01',saleValueHKD:90,saleAcctId:'b'};
+  assert.equal(context.physicalAssetMovements(purchase)[0].amtHKD,80);
+  assert.equal(context.physicalAssetMovements(linked).length,0);
+  const rows=context.physicalAssetMovements(linked,'2027-02-01');
+  assert.equal(rows.length,1);
+  assert.deepEqual([rows[0].acctId,rows[0].direction,rows[0].amtHKD],['b','in',90]);
+});

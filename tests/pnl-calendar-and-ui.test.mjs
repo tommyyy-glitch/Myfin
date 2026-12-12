@@ -40,6 +40,8 @@ ${declaration('pnlCalendarRecordKind')}
 ${declaration('pnlShiftIsoDate')}
 ${declaration('pnlImportBatchDateOffset')}
 ${declaration('pnlImportCalendarRows')}
+${declaration('physicalAssetStatus')}
+${declaration('physicalHistoryThrough')}
 ${declaration('pnlCalendarEvents')}
 ${declaration('loanPaymentsThrough')}
 ${['loanBasisRate','loanPaymentBasis','loanPaymentPnl','loanInterestMode'].map(declaration).join('\n')}
@@ -58,7 +60,7 @@ const S={
   portfolio:[{name:'Stock gain',exitPrice:12,exitDate:'2026-08-03',valueHKD:120,costHKD:100,type:'stock'},{name:'Legacy import',exitPrice:1,exitDate:'2026-08-03',valueHKD:999,costHKD:0,type:'crypto',acctLabel:'N8 polymarket',imported:'mp'},{name:'FuTu⭐',exitPrice:1,exitDate:'2024-12-14',valueHKD:6274.02,costHKD:0,type:'stock',acctLabel:'Futu',imported:'mp',_mpKey:'mp|2024-12-14|income|6274.02|理財投資|Futu|FuTu⭐'}],
   gamble:[{venue:'Game',open:false,date:'2026-08-04',cashoutHKD:80,buyinHKD:100},{venue:'14',open:false,date:'2026-08-04',cashoutHKD:999,buyinHKD:0,imported:'mp',_mpKey:'mp|2026-08-04|income|999|賭|HSBC|14'},{venue:'14',open:false,date:'2026-08-04',cashoutHKD:55,buyinHKD:0,imported:'mp',_mpKey:'mp|2026-08-04|income|55|賭|N8|14'}],
   privateLoans:[{borrower:'Alex',payments:[{date:'2026-08-05',interestHKD:30}]}],
-  physicalAssets:[{name:'Watch',cur:'HKD',valuationHistory:[{date:'2026-01-01',value:500},{date:'2026-08-06',value:600}]}]
+  physicalAssets:[{name:'Watch',cur:'HKD',valuationHistory:[{date:'2026-01-01',value:500},{date:'2026-08-06',value:600},{date:'2099-08-07',value:1100,source:'sale'}]}]
 };
 function acctIsPhysical(){return false;}
 function recordUsesPhysicalAccount(){return false;}

@@ -34,7 +34,7 @@ try {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(origin);
-  await page.evaluate(() => {
+  const resetLedger = () => page.evaluate(() => {
     S = createAppState();
     S.automationPaused = true;
     S.fx = { ...DEFAULT_FX, updated: Date.now() };
@@ -47,8 +47,35 @@ try {
     renderHome();
   });
 
+  await resetLedger();
   const tab = index => page.locator('.bottom-nav .tab-btn').nth(index);
   const assetModal = page.locator('#m-physical');
+  const assetRow = name => page.locator('#physical-list .crow').filter({ hasText: name });
+  const sellAsset = async (name, account, price) => {
+    await assetRow(name).locator('button[onclick^="openPhysicalSale("]').click();
+    await page.locator('#fa-sell-acct').selectOption(account);
+    await page.locator('#fa-sell-value').fill(String(price));
+    await page.locator('#fa-sell-btn').click();
+    await page.locator('#m-physical-sell').waitFor({ state: 'hidden' });
+  };
+  const statement = async (label, inn, out) => {
+    await tab(1).click();
+    await page.locator('#wsub-acct').click();
+    await page.locator('#pane-acct .crow[onclick^="openAcctTxns("]').filter({ hasText: label }).click();
+    const modal = page.locator('#m-acct-txns');
+    await modal.waitFor({ state: 'visible' });
+    const sub = await modal.locator('#acct-txn-sub').innerText();
+    const expected = await page.evaluate(([inn, out]) => [
+      t('inflow') + ' ' + fmtCur(inn, 'HKD'), t('outflow') + ' ' + fmtCur(out, 'HKD')
+    ], [inn, out]);
+    for (const part of expected) assert.ok(sub.includes(part), label + ' expected ' + part + ' in ' + sub);
+    const list = modal.locator('#acct-txn-list');
+    const rows = await list.innerText();
+    if (inn || out) assert.doesNotMatch(rows, /呢個戶口暫無交易記錄|No records for this account yet/);
+    await modal.locator('.mclose').click();
+    await tab(2).click();
+    return rows;
+  };
   const addAsset = async (name, account, { cost, market, funding = 'purchase' }) => {
     await page.locator('#sec-physical button[onclick="openPhysicalAssetModal()"]').click();
     await page.locator('#fa-name').fill(name);
@@ -84,8 +111,10 @@ try {
   await assetModal.waitFor({ state: 'hidden' });
   await page.reload();
   assert.deepEqual(await ledger(), purchased, 'the purchase and card debt survive reload');
+  const purchaseRows = await statement('Orchid Rewards', 0, 100);
+  assert.equal(purchaseRows.split('Synthetic laptop').length - 1, 1);
+  assert.match(purchaseRows, /HK\$100/);
 
-  await tab(2).click();
   await page.locator('#physical-list button[onclick^="openPhysicalAssetModal("]').click();
   await page.locator('#fa-market').fill('130');
   await page.locator('#fa-save-btn').click();
@@ -97,6 +126,9 @@ try {
   await assetModal.waitFor({ state: 'hidden' });
   const withOpening = { ...revalued, fixedAsset: 170, assets: 690, netWorth: 590, assetCount: 2 };
   assert.deepEqual(await ledger(), withOpening, 'an existing asset linked to a card does not charge it');
+  const cardRows = await statement('Orchid Rewards', 0, 100);
+  assert.equal(cardRows.split('Synthetic laptop').length - 1, 1, 'revaluation keeps one funding row');
+  assert.doesNotMatch(cardRows, /Synthetic opening asset|HK\$130/);
 
   for (const [account, cost] of [['test-cash', 21], ['test-bank', 501]]) {
     await addAsset('Unaffordable synthetic asset', account, { cost });
@@ -125,12 +157,112 @@ try {
   await assetModal.waitFor({ state: 'hidden' });
   const withCashPurchase = { ...settled, cash: 10, fixedAsset: 180, assetCount: 3 };
   assert.deepEqual(await ledger(), withCashPurchase, 'a funded cash purchase still deducts its cost');
+  assert.match(await statement('Test cash', 0, 10), /Funded cash purchase/);
   page.once('dialog', dialog => dialog.accept());
-  const cashRow = page.locator('#physical-list .crow').filter({ hasText: 'Funded cash purchase' });
+  const cashRow = assetRow('Funded cash purchase');
   await cashRow.locator('button[onclick^="deletePhysicalAsset("]').click();
   assert.deepEqual(await ledger(), settled, 'deleting the synthetic purchase reverses its funding');
+  assert.doesNotMatch(await statement('Test cash', 0, 0), /Funded cash purchase/);
+
+  await sellAsset('Synthetic laptop', 'test-bank', 120);
+  const bankRows = await statement('Test bank', 120, 100);
+  assert.equal(bankRows.split('Synthetic laptop').length - 1, 1);
+  assert.match(bankRows, /HK\$120/);
+  assert.equal((await statement('Orchid Rewards', 100, 100)).split('Synthetic laptop').length - 1, 1,
+    'the card retains only the purchase after the sale to a different account');
+  await sellAsset('Synthetic opening asset', 'test-cash', 55);
+  assert.match(await statement('Test cash', 55, 0), /Synthetic opening asset/);
+  const sold = { ...settled, bank: 520, cash: 75, fixedAsset: 0, assets: 595, netWorth: 595 };
+  assert.deepEqual(await ledger(), sold, 'both sales credit only their recipients without extra transactions');
+  assert.deepEqual(await page.evaluate(() => S.txns.map(tx => tx.type)), ['transfer']);
+
+  // Simulate an imported purchase whose funding account no longer exists. Put the
+  // credit card first so an implicit browser selection would create card debt.
+  await addAsset('Orphaned asset', 'test-bank', { cost: 100 });
+  await assetModal.waitFor({ state: 'hidden' });
+  await page.evaluate(() => {
+    const asset = S.physicalAssets.find(a => a.name === 'Orphaned asset');
+    asset.acctId = 'former-bank';
+    asset.acctLabel = 'Former bank';
+    S.accounts.unshift(S.accounts.splice(S.accounts.findIndex(ac => ac.kind === 'credit'), 1)[0]);
+    renderGamble();
+  });
+  const before = await ledger();
+  const orphan = () => page.evaluate(() => S.physicalAssets.find(a => a.name === 'Orphaned asset'));
+  const original = await orphan();
+  await assetRow('Orphaned asset').locator('button[onclick^="openPhysicalAssetModal("]').click();
+  const funding = page.locator('#fa-acct');
+  assert.equal(await funding.inputValue(), '', 'a missing account must require an explicit choice');
+  await page.locator('#fa-market').fill('130');
+  await page.locator('#fa-save-btn').click();
+  assert.equal(await assetModal.isVisible(), true);
+  assert.deepEqual(await orphan(), original);
+  assert.deepEqual(await ledger(), before, 'a valuation edit cannot silently charge the first card');
+
+  // Also reject a nonempty selection if the account disappears while editing.
+  await funding.selectOption('test-cash');
+  await page.evaluate(() => { S.accounts = S.accounts.filter(ac => ac.id !== 'test-cash'); });
+  await page.locator('#fa-save-btn').click();
+  assert.equal(await assetModal.isVisible(), true);
+  assert.deepEqual(await orphan(), original, 'a stale selection cannot be saved');
+  await funding.selectOption('test-bank');
+  await page.locator('#fa-save-btn').click();
+  await assetModal.waitFor({ state: 'hidden' });
+  assert.equal((await orphan()).acctId, 'test-bank');
+  assert.equal((await ledger()).card, 0);
+  assert.equal((await ledger()).bank, 420);
+  assert.equal((await ledger()).transactionCount, 1);
+
+  // Keep the browser on Hong Kong dates while advancing a fresh local profile.
+  const setDay = async day => {
+    await page.clock.setFixedTime(new Date('2099-01-0' + day + 'T00:00:00+08:00'));
+    await page.evaluate(() => { renderHome(); renderGamble(); });
+  };
+  await resetLedger();
+  await setDay(1);
+  await tab(2).click();
+  await page.locator('#sec-physical button[onclick="openPhysicalAssetModal()"]').click();
+  await page.locator('#fa-name').fill('Scheduled camera');
+  await page.locator('#fa-cost').fill('100');
+  await page.locator('#fa-date').fill('2099-01-02');
+  await page.locator('#fa-acct').selectOption('test-custom-card');
+  await page.locator('#fa-save-btn').click();
+  await assetModal.waitFor({ state: 'hidden' });
+  const physical = () => page.evaluate(() => {
+    const { worth, cost, pnl } = pnlBoardTotals(['physical']);
+    const calendar = pnlCalendarEvents().filter(r => r.kind === 'physical').map(r => r.value);
+    const moves = walletTxnRows().filter(r => r.type === 'physical_move');
+    return { worth, cost, pnl, calendar, moves: moves.length, reportable: moves.some(txReportable) };
+  });
+  const pending = { worth: 0, cost: 0, pnl: 0, calendar: [], moves: 0, reportable: false };
+  assert.deepEqual(await ledger(), { ...initial, assetCount: 1 });
+  assert.deepEqual(await physical(), pending);
+  await setDay(2);
+  assert.deepEqual(await ledger(), purchased);
+  const active = { ...pending, cost: 100, worth: 100, moves: 1 };
+  assert.deepEqual(await physical(), active);
+
+  await assetRow('Scheduled camera').locator('button[onclick^="openPhysicalSale("]').click();
+  await page.locator('#fa-sell-acct').selectOption('test-bank');
+  await page.locator('#fa-sell-value').fill('150');
+  await page.locator('#fa-sell-date').fill('2099-01-01');
+  await page.locator('#fa-sell-btn').click();
+  assert.equal(await page.locator('#m-physical-sell').isVisible(), true);
+  assert.deepEqual(await ledger(), purchased, 'sale before purchase is rejected');
+  await page.locator('#fa-sell-date').fill('2099-01-03');
+  await page.locator('#fa-sell-btn').click();
+  await page.locator('#m-physical-sell').waitFor({ state: 'hidden' });
+  await page.reload();
+  assert.deepEqual(await ledger(), purchased, 'a future sale cannot inflate the current market price');
+  assert.deepEqual(await physical(), active);
+  await setDay(3);
+  const completed = { ...purchased, bank: 650, fixedAsset: 0, assets: 670, netWorth: 570 };
+  assert.deepEqual(await ledger(), completed);
+  assert.deepEqual(await physical(), { ...pending, cost: 100, pnl: 50, calendar: [50], moves: 2 });
+  await page.reload();
+  assert.deepEqual(await ledger(), completed, 'reopening after settlement cannot post a second receipt');
   assert.deepEqual(pageErrors, []);
-  console.log('Mobile fixed-asset purchase, revaluation, opening asset, cash checks, repayment and reload passed.');
+  console.log('Mobile fixed-asset funding, statements, sales, missing accounts, repayment, scheduled dates and reload passed.');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
