@@ -19,3 +19,13 @@ test('partial stocks count actual valid prices, not configured keys',async()=>{c
 test('storage failure is not reported as a saved successful update',async()=>{const c=setup();c.fetch=async()=>({ok:true,json:async()=>({rates:{USD:.125,CNY:1,JPY:20}})});c.saveS=()=>false;await c.refreshPrices();assert.equal(c.status.s,'err');assert.match(c.status.m,/could not be saved/);});
 test('unexpected render error still releases the refresh lock',async()=>{const c=setup();c.refreshAllViews=()=>{throw Error('render');};await assert.rejects(c.refreshPrices(),/render/);c.refreshAllViews=()=>{};await c.refreshPrices();assert.equal(c.status.s,'err');});
 test('metal helper counts partial results and never stamps invalid quotes',async()=>{const c=setup();vm.runInContext(['recordEffective','physicalAssetStatus','refreshTrackedMetalPrices'].map(fn).join('\n'),c);c.hasQuoteKey=()=>true;c.metalQuoteToAssetPerGram=x=>x;c.recordPhysicalValuation=()=>{};c.physicalMetalValueRaw=()=>10;c.today=()=> '2026-09-07';c.S.physicalAssets=['A','B'].map(apiSymbol=>({category:'metal',priceTracking:'custom',apiSymbol,cur:'USD'}));c.fetchTwelveDataPrice=async s=>s==='A'?20:0;const result={total:0,ok:0};assert.equal(await c.refreshTrackedMetalPrices(result,()=>true),false);assert.equal(result.ok,1);assert.equal(result.total,2);assert.equal(c.S.physicalAssets[1].marketQuoteUpdatedAt,undefined);});
+test('FX alone revalues the latest open mark without changing acquisition or proceeds',async()=>{
+  const c=setup();
+  const lot={type:'stock',name:'Example',qty:10,currentPrice:100,valueHKD:7800,costHKD:7600,cur:'USD'};
+  c.S.portfolio=[lot,{...lot,exitPrice:100},{...lot,secId:'manual'},{...lot,cur:'HKD'}];
+  c.fetch=async()=>({ok:true,json:async()=>({rates:{USD:.125,CNY:1,JPY:20}})});
+  await c.refreshPrices();
+  assert.deepEqual(c.S.portfolio.map(p=>p.valueHKD),[8000,7800,8000,7800]);
+  assert.ok(c.S.portfolio.every(p=>p.currentPrice===100&&p.costHKD===7600));
+  assert.equal(c.S.fx.quoteRefresh.sources.stock.ok,0);
+});

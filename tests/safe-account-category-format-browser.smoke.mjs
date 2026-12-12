@@ -46,7 +46,7 @@ try{
     assert.equal(await page.evaluate(()=>S.accounts.length),3);
     acceptDelete=true;await deleteButton('測試空戶口').click();
     assert.equal(await page.evaluate(()=>S.accounts.length),2);
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('myfin.recovery.v1.'+profileKey())).profile.accounts.length),3);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('myfin.account-recovery.v1.'+profileKey())).profile.accounts.length),3);
     assert.match(dialogs.at(-1),/空戶口/);
     // Settings category creation uses independent IDs, including all-Chinese names.
     await expand('addcat');

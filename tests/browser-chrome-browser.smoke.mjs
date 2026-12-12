@@ -1,8 +1,7 @@
 // Public, synthetic fixtures only. Chromium pixels verify web content, not iOS's native status area.
 import assert from 'node:assert/strict';
-import cp from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
+import {createPreviewServer} from '../scripts/preview-myfin.mjs';
 import {fileURLToPath} from 'node:url';
 
 const {chromium}=await import(process.env.MYFIN_PLAYWRIGHT_PATH||'playwright');
@@ -11,23 +10,10 @@ const root=new URL('../',import.meta.url);
 const out=new URL('../reports/browser-chrome-2026-09-27/',import.meta.url);
 fs.mkdirSync(out,{recursive:true});
 const current=fs.readFileSync(new URL('index.html',root),'utf8');
-const baseline=cp.execFileSync('git',['show','7ea56f04:index.html'],{cwd:fileURLToPath(root),encoding:'utf8'});
-const scripts=html=>(html.match(/<script\b[^>]*>[\s\S]*?<\/script>/g)||[])
-  .filter(script=>!/^<script\b[^>]*\bsrc=["'](?:\.\/)?browser-chrome\.js(?:\?[^"']*)?["']/i.test(script));
-assert.deepEqual(scripts(current),scripts(baseline),'Every existing application script must remain byte-identical to 7ea56f04');
-assert.equal((current.match(/src=["'](?:\.\/)?browser-chrome\.js(?:\?[^"']*)?["']/g)||[]).length,1,'Load the isolated chrome module exactly once');
-
-// Never expose backups or the working directory through this test server.
-const publicFiles=new Set(['index.html','browser-chrome.js','cloud-auth.js','cloud-ui.js','manifest.webmanifest','icon-180.png','icon-512.png']);
-const server=http.createServer((req,res)=>{
-  const name=new URL(req.url,'http://local').pathname.slice(1)||'index.html';
-  if(name==='favicon.ico'){res.writeHead(204);return res.end();}
-  if(!publicFiles.has(name)){res.writeHead(404);return res.end();}
-  const path=new URL(name,root);
-  if(!fs.existsSync(path)){res.writeHead(404);return res.end();}
-  res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'text/html');
-  res.end(fs.readFileSync(path));
-});
+const scripts=[...current.matchAll(/<script\b[^>]*src=["']([^"']+)["']/gi)].map(m=>new URL(m[1],'http://local/').pathname);
+assert.equal(scripts.filter(path=>path.startsWith('/assets/vendor/xlsx-')).length,1);
+assert.equal(scripts.filter(path=>path==='/browser-chrome.js').length,1,'Load the isolated chrome module exactly once');
+const server=createPreviewServer();
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.MYFIN_BROWSER_EXECUTABLE});
@@ -64,14 +50,17 @@ async function noOverflow(page,label){
 }
 
 try{
-  // A stalled CDN must not postpone the correct initial canvas theme.
+  // A stalled spreadsheet script must not postpone the correct initial canvas theme.
   for(const theme of ['light','dark']){
     const context=await browser.newContext({serviceWorkers:'block'});
     await context.addInitScript(theme=>localStorage.setItem('fos8',JSON.stringify({theme})),theme);
     let release;const gate=new Promise(resolve=>{release=resolve;});
     await context.route('**/*',async route=>{
-      if(new URL(route.request().url()).origin===origin)return route.continue();
-      if(route.request().url().includes('xlsx.full.min.js'))await gate;
+      const url=new URL(route.request().url());
+      if(url.origin===origin){
+        if(url.pathname.startsWith('/assets/vendor/xlsx-'))await gate;
+        return route.continue();
+      }
       return route.fulfill({status:200,contentType:route.request().resourceType()==='stylesheet'?'text/css':'text/javascript',body:''});
     });
     try{
@@ -227,10 +216,10 @@ try{
     });await settle(page);
     near(rgb((await capState(page)).bg),theme==='dark'?[15,110,86]:[29,158,117],label+' visual viewport resize restores canvas',0);
     await noOverflow(page,label+' final');
-    results.push({scenario,theme,standaloneClassFallback:standalone&&width>=760,allExistingScriptsUnchanged:true,headerStableAcrossScroll:true,scrollPositions,capHeaderPixelsContinuous:true,homeGutterPixelsContinuous:visible?true:null,allTabs:true,realEntryCancelPreservesSnapshot:true,stackedBackdropComposition:true,bodyObserver:true,pageshow:true,visualViewportResize:true,passed:true});
+    results.push({scenario,theme,standaloneClassFallback:standalone&&width>=760,headerStableAcrossScroll:true,scrollPositions,capHeaderPixelsContinuous:true,homeGutterPixelsContinuous:visible?true:null,allTabs:true,realEntryCancelPreservesSnapshot:true,stackedBackdropComposition:true,bodyObserver:true,pageshow:true,visualViewportResize:true,passed:true});
     await context.close();
   }
   assert.deepEqual(errors,[],'No application console or page errors');
-  fs.writeFileSync(new URL('results.json',out),JSON.stringify({baseline:'7ea56f04',engine:'Chromium',privateDataUsed:false,limitations:'Synthetic safe-area values and navigator.standalone exercise the authored .pwa-standalone CSS fallback, not Chromium display-mode emulation. Installed-iOS status icons, metadata retention, and system color sampling require separate real-device acceptance.',startupThemeChecks:2,results,errors,blockedResourceDiagnostics},null,2));
-  console.log(`2 blocked-startup checks and ${results.length} browser-chrome scenarios passed; existing scripts unchanged; no application errors.`);
+  fs.writeFileSync(new URL('results.json',out),JSON.stringify({engine:'Chromium',privateDataUsed:false,limitations:'Synthetic safe-area values and navigator.standalone exercise the authored .pwa-standalone CSS fallback, not Chromium display-mode emulation. Installed-iOS status icons, metadata retention, and system color sampling require separate real-device acceptance.',startupThemeChecks:2,results,errors,blockedResourceDiagnostics},null,2));
+  console.log(`2 blocked-startup checks and ${results.length} browser-chrome scenarios passed; no application errors.`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

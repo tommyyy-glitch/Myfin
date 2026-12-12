@@ -10,6 +10,8 @@ function declaration(name){
 function fixture(stats){
  const c=vm.createContext({S:{accounts:[],portfolio:[],gamble:[],privateLoans:[{principalHKD:100}]},privateLoanStats:()=>stats,
   physicalAssetsStats:()=>({pnl:0,totalCost:0,cost:0,value:0}),acctCountsInNet:()=>true,pnlNetExcluded:()=>false});
+ c.today=()=> '2026-12-13';
+ vm.runInContext(declaration('recordEffective'),c);
  if(html.includes('function privateLoanBoardStats('))vm.runInContext(declaration('privateLoanBoardStats'),c);
  vm.runInContext(declaration('pnlBoardTotals'),c);return c;
 }
@@ -32,4 +34,11 @@ test('unselected or excluded loan value cannot leak accrued interest into anothe
  const c=fixture({principal:80,accrued:8,realized:2,fx:0,asset:88,pnl:10});
  assert.equal(c.pnlBoardTotals(['stock']).pnl,0);assert.equal(c.pnlBoardTotals(['stock']).worth,0);
  c.pnlNetExcluded=()=>true;const b=c.pnlBoardTotals(['loan']);assert.equal(b.worth,0);assert.equal(b.pnl,2);
+});
+test('future private loan enters both ROI denominators only on disbursement',()=>{
+ const c=fixture({principal:100,accrued:0,realized:10,fx:0});
+ c.S.privateLoans.push({principalHKD:900,startDate:'2027-01-01'});
+ for(const filters of [[],['loan']])assert.equal(c.pnlBoardTotals(filters).cost,100);
+ c.today=()=> '2027-01-01';
+ for(const filters of [[],['loan']])assert.equal(c.pnlBoardTotals(filters).cost,1000);
 });

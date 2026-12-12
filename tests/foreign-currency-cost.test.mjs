@@ -18,7 +18,7 @@ function fixture(patch={}){
     rate:7.8,toHKD:(a,cur)=>cur==='HKD'?a:a*c.rate,t:s=>s,today:()=> '2026-09-07',
     tt:s=>s,showToast:(s)=>c.toast=s,getAcct:()=>({id:'a'}),acctLabel:()=> 'Test',acctAvailableCash:()=>1e9,
     logChange:()=>{},recordPriceSnapshot:()=>{},saveS:()=>true,closeM:()=>{},refreshAllViews:()=>{},renderGamble:()=>{},renderHome:()=>{},refreshWallet:()=>{}});
-  vm.runInContext(['validIconImage','confirmSell','savePortfolio','acctPositionsCash'].map(declaration).join('\n'),c);
+  vm.runInContext(['combineHoldingUnits','validIconImage','confirmSell','savePortfolio','acctPositionsCash'].map(declaration).join('\n'),c);
   c.S._sellId='p';
   const fill=(id,value)=>c.document.getElementById(id).value=String(value);
   const sell=(qty,px=100)=>{fill('sell-qty',qty);fill('sell-price',px);c.confirmSell();};
@@ -84,4 +84,46 @@ test('invalid sale inputs and missing basis on ordinary edit do not mutate holdi
   }
   const {c,edit}=fixture({costHKD:null});const before=JSON.stringify(c.S.portfolio);edit();
   assert.equal(JSON.stringify(c.S.portfolio),before);assert.ok(c.toast);
+});
+test('micro lots preserve sale proceeds, exact remainders and basis through final sale',()=>{
+  const {c,sell}=fixture({type:'crypto',cur:'HKD',qty:0.000001,entryPrice:1e6,currentPrice:1e6,costHKD:1,valueHKD:1});
+  sell(0.0000006,1e6);
+  const remaining=c.S.portfolio.find(p=>!p.exitPrice);
+  assert.equal(remaining.qty,4e-7);
+  assert.equal(remaining.costHKD,.40);
+  assert.equal(remaining.valueHKD,.40);
+  sell(4e-7,1e6);
+  assert.equal(c.S.portfolio.filter(p=>!p.exitPrice).length,0);
+  assert.equal(c.acctPositionsCash('a'),0);
+  assert.equal(c.combineHoldingUnits(.3,-.1),.2);
+  assert.equal(c.combineHoldingUnits(1e-9,-9e-10),1e-10);
+  assert.equal(c.combineHoldingUnits(.2,.1),.3);
+});
+test('rejected sale is not persisted by the next unrelated save',()=>{
+  for(const qty of [1,10]){
+    const {c,sell}=fixture(),before=JSON.stringify(c.S.portfolio);
+    c.S.changelog=[];c.S.priceHist=[];
+    c.logChange=()=>c.S.changelog.push('sell');
+    c.recordPriceSnapshot=()=>c.S.priceHist.push('snapshot');
+    c.saveS=()=>false;
+    c.closeM=()=>assert.fail('failed sale must leave the form open');
+    sell(qty,105);
+    assert.equal(JSON.stringify(c.S.portfolio),before);
+    assert.equal(c.S.changelog.length,0);
+    assert.equal(c.S.priceHist.length,0);
+  }
+});
+test('invalid signed trade inputs are rejected, a zero mark is preserved',()=>{
+  const {c,edit,fill}=fixture();
+  edit();
+  const before=JSON.stringify(c.S.portfolio);
+  for(const [field,amount] of [['qty',-1],['qty',0],['entry',-100],['current',-5],['exit',-2],['exit',0],['qty',Infinity]]){
+    edit();c.toast='';fill('port-'+field,amount);c.savePortfolio();
+    assert.ok(c.toast,field);
+    assert.equal(JSON.stringify(c.S.portfolio),before);
+  }
+  edit();fill('port-current',0);c.savePortfolio();
+  assert.equal(c.S.portfolio[0].currentPrice,0);
+  assert.equal(c.S.portfolio[0].valueHKD,0);
+  assert.equal(c.S.portfolio[0].costHKD,8000);
 });

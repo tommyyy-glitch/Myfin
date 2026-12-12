@@ -1,12 +1,28 @@
-// Narrow local preview: serve only public app assets, never backups or repository contents.
-import http from 'node:http';import fs from 'node:fs';
+// Only public application files can be served. No filesystem-wide static mounts.
+import http from 'node:http';
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 const root=new URL('../',import.meta.url);
-const walletAssets=["assets/wallet-icons/ibkr.jpg", "assets/wallet-icons/payme.jpg", "assets/wallet-icons/alipay-hk.jpg", "assets/wallet-icons/alipay.jpg", "assets/wallet-icons/wechat.jpg", "assets/wallet-icons/mexc.jpg", "assets/wallet-icons/futu.jpg", "assets/wallet-icons/octopus.jpg", "assets/wallet-icons/metamask.jpg", "assets/wallet-icons/app-store.png", "assets/wallet-icons/mpfa.svg", "assets/wallet-icons/lisboa.png", "assets/wallet-icons/polymarket.png", "assets/wallet-icons/hkd.jpg", "assets/wallet-icons/hsbc-red.png", "assets/wallet-icons/hang-seng-cityu.jpg", "assets/wallet-icons/hsbc-logo.svg", "assets/wallet-icons/longbridge.png", "assets/wallet-icons/natural8.jpg", "assets/wallet-icons/forthright.jpg", "assets/wallet-icons/jpy.svg", "assets/wallet-icons/cny-card.svg", "assets/wallet-icons/coin-jar.svg", "assets/wallet-icons/government.svg", "assets/wallet-icons/poker.svg", "assets/wallet-icons/hair.svg", "assets/wallet-icons/project.svg", "assets/wallet-icons/bank-card.svg", "assets/wallet-icons/credit-card.svg", "assets/wallet-icons/cash.svg", "assets/wallet-icons/investment.svg", "assets/wallet-icons/digital-wallet.svg", "assets/wallet-icons/wallet.svg"];
-const holdingAssets=['assets/holding-icons/google.png', 'assets/holding-icons/amazon.png', 'assets/holding-icons/nvidia.svg', 'assets/holding-icons/vanguard.png', 'assets/holding-icons/invesco.png', 'assets/holding-icons/bitcoin.svg', 'assets/holding-icons/ethereum.png', 'assets/holding-icons/bnb.png'];
-const allowed=new Set([...walletAssets,...holdingAssets,'index.html','cloud-auth.js','cloud-ui.js','browser-chrome.js','sw.js','manifest.webmanifest','icon-180.png','icon-512.png']);
-const server=http.createServer((req,res)=>{
-  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
-  if(!['GET','HEAD'].includes(req.method)||!allowed.has(name)){res.writeHead(404);res.end();return;}
-  try{const data=fs.readFileSync(new URL(name,root));res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.webmanifest')?'application/manifest+json':name.endsWith('.jpg')?'image/jpeg':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.png')?'image/png':'text/html; charset=utf-8');res.end(req.method==='HEAD'?undefined:data);}catch(_){res.writeHead(404);res.end();}
-});
-server.listen(8768,'127.0.0.1',()=>console.log('Myfin local login: http://127.0.0.1:8768/?cloud=login'));
+const worker=fs.readFileSync(new URL('sw.js',root),'utf8');
+// Read the exact icon and spreadsheet names listed for offline use, restricted
+// to these folders and file types even if the worker acquires other URLs.
+const assets=[...worker.matchAll(/['"]\.\/(assets\/(?:(?:wallet|holding|category|pnl)-icons\/[\w-]+\.(?:png|jpg|svg)|vendor\/xlsx-[\d.]+\.full\.min\.js))['"]/g)].map(m=>m[1]);
+const allowed=new Set([...assets,'index.html','cloud-auth.js','cloud-ui.js','browser-chrome.js','sw.js','manifest.webmanifest','icon-180.png','icon-512.png']);
+const mime={js:'text/javascript',webmanifest:'application/manifest+json',jpg:'image/jpeg',svg:'image/svg+xml',png:'image/png',html:'text/html; charset=utf-8'};
+
+export function createPreviewServer(){
+  return http.createServer((req,res)=>{
+    const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
+    if(name==='favicon.ico'){res.writeHead(204);return res.end();}
+    if(!['GET','HEAD'].includes(req.method)||!allowed.has(name)){res.writeHead(404);return res.end();}
+    try{
+      const data=fs.readFileSync(new URL(name,root));
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Type',mime[name.split('.').pop()]);
+      res.end(req.method==='HEAD'?undefined:data);
+    }catch(_){res.writeHead(404);res.end();}
+  });
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  createPreviewServer().listen(8768,'127.0.0.1',()=>console.log('Myfin local login: http://127.0.0.1:8768/?cloud=login'));
+}

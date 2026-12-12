@@ -31,7 +31,7 @@ const appCode=[
   declaration('ensureProfiles'),
   declaration('saveProfilesMeta'),
   declaration('activeProfileId'),
-  declaration('profileKey'),
+  declaration('profileKey'),declaration('bindProfileStore'),
   declaration('resetProfileRuntime'),
   declaration('reloadActiveProfile'),
   declaration('switchProfile'),

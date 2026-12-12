@@ -19,6 +19,7 @@ const code=[
   declaration('validIconImage'),
   declaration('itemIcon'),
   declaration('inlineJsString'),
+  declaration('linkedRPFlow'),
   declaration('txnRow'),
   `
     const CUR_SYM={HKD:'HK$'};

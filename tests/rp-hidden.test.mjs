@@ -11,8 +11,8 @@ function declaration(name){
   return html.slice(start,end<0?html.length:end);
 }
 function totalsHarness(people){
-  const c=vm.createContext({S:{people}});
-  for(const name of ['personKey','rpSignedHKD','rpIsActive','rpGroups','rpAssetTotal','rpDebtTotal'])vm.runInContext(declaration(name),c);
+  const c=vm.createContext({S:{people},today:()=>"2026-12-13"});
+  for(const name of ['recordEffective','rpCurrentRows','personKey','rpSignedHKD','rpIsActive','rpGroups','rpAssetTotal','rpDebtTotal'])vm.runInContext(declaration(name),c);
   return c;
 }
 test('hidden unpaid rows stop offsetting visible counterparty balances without changing any record',()=>{

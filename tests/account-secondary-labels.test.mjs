@@ -34,6 +34,8 @@ function refreshWallet(){calls.wallet++;}
 function renderGamble(){calls.gamble++;}
 function renderPnlSecMgr(){calls.settings++;}
 function acctCash(){return 100;}
+function today(){return '2026-12-13';}
+${declaration('recordEffective')}
 function acctLiquidAssetValue(){return 200;}
 function acctInvestmentAssetValue(){return 0;}
 function acctAsset(){return 300;}

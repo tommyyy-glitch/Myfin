@@ -10,7 +10,7 @@ function cloudPauseSession(){
   window._cloudAuthApproved=false;window._cloudPreview=null;window._cloudEpoch=(window._cloudEpoch||0)+1;
   window._cloudReceivedProfile=null;
   const openButton=document.getElementById('cloud-open-received');if(openButton)openButton.hidden=true;
-  window._cloudOperation=null;clearTimeout(window._cloudT);
+  window._cloudOperation=null;clearTimeout(window._cloudT);window._cloudT=null;
   const box=document.getElementById('cloud-preview');if(box)box.hidden=true;
 }
 function cloudMessage(message){const el=document.getElementById('cloud-auth-message');if(el)el.textContent=message;}
@@ -69,7 +69,8 @@ function cloudGuideState(c,signed,ready,state){
   if(!ready)return {title:'已連結，同步暫停',next:'確認目前帳本及登入帳戶正確後，按「啟用已連結帳本的同步」。重新開啟 App 後亦需確認；本機記帳照常。',conflict:false};
   if(state==='err')return {title:'這次同步未完成',next:'保留本機資料，檢查連線及登入後再試。不要清除網站資料；必要時先下載備份。',conflict:false};
   if(state==='sync')return {title:'正在核對／傳送版本',next:'請等待結果；尚不能當作同步完成。',conflict:false};
-  return {title:c.pending?'有本機改動等待上傳':'本分頁同步已啟用',next:'同步的是目前已連結帳本，不是裝置內所有帳本。兩邊同時修改會停止要求核對，不會自動逐筆合併。',conflict:false};
+  if(state==='deferred')return {title:'雲端有新版本',next:'請先完成編輯、關閉表單或離開設定頁。兩邊都有改動時會請你核對。',conflict:false};
+  return {title:c.pending?'有本機改動等待上傳':'本分頁同步已啟用',next:'前景連線時約每 15 秒核對目前帳本。兩邊同時修改會暫停並請你核對，不會自動逐筆合併。',conflict:false};
 }
 function renderCloudGuide(state){
   const el=document.getElementById('cloud-guide');if(!el)return;
@@ -232,10 +233,47 @@ function cloudResumeSession(){
   if(window._cloudAuthApproved){cloudPauseSession();cloudCfg().on=false;persistCloudMeta();cloudMessage('同步已暫停，本機記帳不受影響。');renderCloudAuth();return;}
   const c=cloudCfg();
   if(!c.linked||!cloudSignedIn(c)){cloudMessage('請先登入相符的帳戶，並完成首次同步預覽／確認，才可以啟用同步。');return;}
-  if(!confirm('啟用此分頁的同步？之後的本機改動會自動上傳，較新的雲端版本會在保留復原副本後接收。兩邊都有改動會停止並要求你選擇，不會逐筆合併。'))return;
+  if(!confirm('啟用此分頁的同步？前景時約每 15 秒核對雲端，本機改動會自動上傳，較新的雲端版本會在保留復原副本後接收。兩邊都有改動會停止並要求你選擇，不會逐筆合併。'))return;
   c.on=true;window._cloudAuthApproved=true;
   if(!persistCloudMeta()){cloudPauseSession();c.on=false;cloudMessage('本機儲存失敗，未有啟用同步。');return;}
   renderCloudAuth();cloudPull(true);
+}
+function cloudReceiveBusy(){
+  // Never discard work in an editor or replace a preview the user is checking.
+  if(S.activeTab!=='settings')cloudEditedSettings.delete(S);
+  return !!(document.hidden||navigator.onLine===false||window._cloudFirstBusy||window._cloudLoginBusy||
+    window._cloudPreview||window._backupPreview||window._mpImport||document.getElementById('storage-error-banner')||
+    document.querySelector('.modal-wrap.open')||
+    document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')||
+    (S.activeTab==='settings'&&cloudEditedSettings.has(S))||
+    document.getElementById('backup-in')?.value||document.getElementById('ai-prompt')?.value||
+    (typeof AI_ATTACHMENT!=='undefined'&&AI_ATTACHMENT)||(typeof aiReader!=='undefined'&&aiReader)||
+    (typeof aiRequest!=='undefined'&&aiRequest));
+}
+const cloudEditedSettings=new WeakSet();
+
+// Stay in this approved page only. A fresh page, reload or login always requires
+// a new opt-in. Neither the approval nor a continuation ticket is persisted.
+function cloudApplyDownload(op,received){
+  const {activeTab,walletPane}=S;
+  const approved=window._cloudAuthApproved&&op.state===S&&op.key===profileKey()&&
+    op.epoch===(window._cloudEpoch||0)&&
+    window._cloudAuthClient?.status().epoch===op.authEpoch;
+  reloadActiveProfile(activeProfileId());
+  const c=cloudCfg();
+  if(approved&&!window._storageReadOnly&&op.key===profileKey()&&
+    window._cloudAuthClient?.status().epoch===op.authEpoch&&cloudSignedIn(c)&&
+    ['url','userId','vaultId','ver','salt'].every(k=>c[k]===received[k])){
+    window._cloudAuthApproved=true;
+    if(!cloudReady())window._cloudAuthApproved=false;
+  }
+  if(['txn','acct','ar'].includes(walletPane))S.walletPane=walletPane;
+  if(TAB_ORDER.includes(activeTab))goTabIndex(TAB_ORDER.indexOf(activeTab));
+  renderCloudAuth();
+  if(cloudReady()){
+    setCloudStatus(c.pending?'pending':'ok');
+    cloudSchedule(c.pending?1000:undefined);
+  }
 }
 function initCloudUi(){
   // Confirmation redirects can contain auth tokens. Do not retain or consume them as an automatic login.
@@ -243,6 +281,14 @@ function initCloudUi(){
   const c=cloudCfg();
   if(c.url&&c.key)try{cloudAuthClient().configure(c.url,c.key);}catch(_){cloudMessage('舊同步設定未能用作個人登入，請核對進階設定。');}
   renderCloudAuth();
+  const wake=()=>{if(cloudReady())cloudSchedule(350);};
+  document.addEventListener('visibilitychange',wake);
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('online',wake);
+  window.addEventListener('offline',wake);
+  document.addEventListener('input',event=>{
+    if(S.activeTab==='settings'&&window._cloudAuthApproved&&event.target.closest('#s-settings'))cloudEditedSettings.add(S);
+  });
   if(new URLSearchParams(location.search).get('cloud')==='login'){
     goTabIndex(TAB_ORDER.indexOf('settings'));
     const heading=document.querySelector('[data-i="cloudsync"]');

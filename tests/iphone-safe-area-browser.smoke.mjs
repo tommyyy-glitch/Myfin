@@ -9,7 +9,7 @@ const root=new URL('../',import.meta.url),out=new URL('../reports/iphone-safe-ar
 fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
-  if(!['index.html','cloud-auth.js','cloud-ui.js','browser-chrome.js','manifest.webmanifest'].includes(name)){res.writeHead(404);res.end();return;}
+  if(!['index.html','cloud-auth.js','cloud-ui.js','browser-chrome.js','manifest.webmanifest'].includes(name)&&!/^assets\/vendor\/xlsx-[\d.]+\.full\.min\.js$/.test(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.webmanifest')?'application/manifest+json':'text/html');
   res.end(fs.readFileSync(name==='index.html'&&process.env.MYFIN_TEST_HTML?process.env.MYFIN_TEST_HTML:new URL(name,root)));
 });
@@ -18,14 +18,17 @@ const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.MYFIN_BROWSER_EXECUTABLE});
 const errors=[],results=[];
 try{
-  // Hold the blocking external script: inspect first paint before app initialization.
+  // Hold the blocking spreadsheet script: inspect first paint before app initialization.
   for(const theme of ['light','dark']){
     const context=await browser.newContext({serviceWorkers:'block'});
     await context.addInitScript(theme=>localStorage.setItem('fos8',JSON.stringify({theme})),theme);
     let release;const gate=new Promise(resolve=>{release=resolve;});
     await context.route('**/*',async route=>{
-      if(new URL(route.request().url()).origin===origin)return route.continue();
-      if(route.request().url().includes('xlsx.full.min.js'))await gate;
+      const url=new URL(route.request().url());
+      if(url.origin===origin){
+        if(url.pathname.startsWith('/assets/vendor/xlsx-'))await gate;
+        return route.continue();
+      }
       return route.abort();
     });
     const page=await context.newPage();

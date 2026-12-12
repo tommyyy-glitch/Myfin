@@ -1,16 +1,20 @@
 // Isolated synthetic-data QA. Never connects to live financial or sync services.
+import {createPreviewServer} from '../scripts/preview-myfin.mjs';
 import fs from 'node:fs';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
 const {chromium}=await import(process.env.MYFIN_PLAYWRIGHT_PATH||'playwright');
 const out=new URL('../reports/safe-transfer-2026-09-05/',import.meta.url);fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.MYFIN_BROWSER_EXECUTABLE?{executablePath:process.env.MYFIN_BROWSER_EXECUTABLE}:{})});
+const server=createPreviewServer();
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port+'/';
 const errors=[],results=[];
 try{
   for(const width of [390,1280]){
     const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1,isMobile:width<500,hasTouch:width<500,timezoneId:'Asia/Hong_Kong',colorScheme:'dark',serviceWorkers:'block'});
-    await ctx.route('**/*',route=>{const u=route.request().url();if(u.startsWith('http://127.0.0.1:8768/'))return route.continue();if(['stylesheet','font'].includes(route.request().resourceType()))return route.continue();return route.abort();});
+    await ctx.route('**/*',route=>{const u=route.request().url();if(u.startsWith(origin))return route.continue();return route.abort();});
     const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
     await page.clock.install({time:new Date('2026-09-05T12:00:00Z')});
-    await page.goto('http://127.0.0.1:8768/',{waitUntil:'load'});
+    await page.goto(origin,{waitUntil:'load'});
     await page.evaluate(()=>{S=createAppState();S.motionMode='quiet';S.theme='dark';S.automationPaused=true;S.fx={...DEFAULT_FX,updated:Date.now()};S.txns=[{id:'phone-record',date:'2026-09-04',type:'expense',amount:100,amtHKD:100,cur:'HKD',catId:'food',acctId:'cash',catLabel:'飲食'}];S.ai.key='SYNTHETIC-SECRET';S.cloud.pass='SYNTHETIC-SECRET';saveS({skipCloud:true});applyTheme();applyI18n();renderHome();});
     await page.locator('.bottom-nav .tab-btn').nth(3).click();
     assert.equal(await page.evaluate(()=>S.activeTab),'settings','real mouse click must work');
@@ -48,4 +52,4 @@ try{
     results.push({width,...evidence,imported,overflow});await ctx.close();
   }
   assert.deepEqual(errors,[]);fs.writeFileSync(new URL('browser-results.json',out),JSON.stringify({results,errors},null,2));console.log(JSON.stringify({results,errors},null,2));
-}finally{await browser.close();}
+}finally{await browser.close();server.close();}

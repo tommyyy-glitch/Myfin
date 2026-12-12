@@ -31,7 +31,7 @@ try{
   const before=await page.evaluate(()=>JSON.stringify(profileSnapshot()));const stored=await page.evaluate(()=>localStorage.getItem(profileKey()));
   const data=await page.evaluate(()=>document.getElementById('pnl-allocation-map')._allocationData);
   assert.equal(data.length,20,'all 17 holdings, physical asset, loan and idle cash');
-  assert.equal(data.find(d=>d.label==='Synthetic borrower')._pnl,20,'loan colour includes recorded accrual');
+  assert.equal(data.find(d=>d.label==='Synthetic borrower')._pnl,0,'unpaid accrued interest must not colour the loan as a gain');
   assert.equal(data.find(d=>d.label==='Synthetic margin').val,30,'margin area is equity');
   assert.equal(await page.locator('.allocation-tile').count(),data.length);
   const tiles=await page.locator('.allocation-tile').evaluateAll(rows=>rows.map(b=>({index:+b.dataset.index,w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height,icon:!!b.querySelector('.allocation-icon'),direction:b.className})));

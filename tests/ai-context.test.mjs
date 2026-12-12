@@ -20,6 +20,7 @@ function declaration(name){
 
 const contextCode=[
   declaration('recordEffective'),
+  declaration('rpCurrentRows'),
   declaration('physicalAssetStatus'),
   "function today(){return '2026-08-23';}",
   declaration('aiNum'),
